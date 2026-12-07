@@ -1,0 +1,1350 @@
+<title>AirPet Moods</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&family=Montserrat:wght@600&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: one big device you can poke, then the five moods at the screen's real size,
+   then the handful of decisions I need. Left-aligned, single column, sky-tinted ground. */
+:root {
+  --bg: #E7F3F8;        /* pale clean-air sky */
+  --surface: #FFFFFF;
+  --ink: #2B2320;       /* AirPet's outline brown, darkened */
+  --muted: #62574F;
+  --accent: #B85E14;    /* its fur, deep enough to read as text */
+  --line: #C3DAE4;
+  --device: #2A2D33;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13202B; --surface: #1C2C39; --ink: #F4ECE3; --muted: #A9B8C2; --accent: #F2A552; --line: #2D4353; --device: #0C1117; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13202B; --surface: #1C2C39; --ink: #F4ECE3; --muted: #A9B8C2; --accent: #F2A552; --line: #2D4353; --device: #0C1117; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); }
+.page { max-width: 62rem; margin: 0 auto; padding-inline: 1.25rem; padding-block: 2.5rem 4rem; display: flex; flex-direction: column; gap: 3rem; }
+h1, h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.1; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
+h2 { font-size: 1.6rem; }
+p { margin: 0; max-width: 62ch; }
+.lede { font-size: 1.2rem; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: .9rem; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+@media (max-width: 760px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.device { background: var(--device); border-radius: 1.6rem; padding: 1.1rem 1.1rem 2.2rem; box-shadow: 0 1.2rem 2.4rem -1.2rem rgba(20, 40, 55, .55); position: relative; }
+.device::after { content: ""; position: absolute; left: 50%; bottom: .85rem; width: 2.6rem; height: .28rem; margin-left: -1.3rem; border-radius: 1rem; background: rgba(255,255,255,.16); }
+.screen { aspect-ratio: 4 / 3; max-width: 100%; border-radius: .5rem; overflow: hidden; background: #000; }
+.screen svg { display: block; width: 100%; height: 100%; }
+
+.controls { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.group { display: flex; flex-direction: column; gap: .5rem; }
+.group h3 { font: 700 .95rem/1.2 var(--body); margin: 0; color: var(--muted); }
+.moods { display: flex; flex-direction: column; gap: .35rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.mood { display: grid; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: .7rem; padding: .5rem .75rem; border: 2px solid transparent; border-radius: .8rem; background: var(--surface); text-align: left; }
+.mood .chip { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--ink); }
+.mood .name { font-family: var(--display); font-weight: 600; font-size: 1.1rem; }
+.mood .range { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .95rem; }
+.mood[aria-pressed="true"] { border-color: var(--accent); }
+.acts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.act { padding: .45rem .9rem; border-radius: 2rem; border: 2px solid var(--line); background: transparent; font-weight: 700; }
+.act:hover { border-color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.caption { color: var(--muted); font-size: 1rem; }
+
+.sniffs { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: 1.5rem 1.25rem; }
+.sniff { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.sniff .screen { border-radius: 6px; outline: 6px solid var(--device); }
+.sniff b { font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
+.sniff span { color: var(--muted); font-size: .98rem; }
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: .75rem; }
+.find { background: var(--surface); border-radius: .8rem; padding: .6rem .4rem .7rem; display: flex; flex-direction: column; align-items: center; gap: .15rem; text-align: center; min-width: 0; }
+.find svg { width: 4rem; height: 4rem; }
+.find b { font-family: var(--display); font-weight: 600; }
+.find span { color: var(--muted); font-size: .85rem; }
+h3.sub { font: 600 1.2rem/1.2 var(--display); margin: .75rem 0 0; }
+.strip { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; }
+.true { display: flex; flex-direction: column; gap: .45rem; width: 154px; }
+.true .screen { width: 154px; border-radius: 3px; outline: 5px solid var(--device); }
+.true b { font-family: var(--display); font-weight: 600; }
+.true span { color: var(--muted); font-size: .9rem; }
+section { display: flex; flex-direction: column; gap: 1rem; }
+ul { margin: 0; padding-left: 1.2rem; max-width: 64ch; display: flex; flex-direction: column; gap: .5rem; }
+.asks { list-style: none; padding: 0; gap: .75rem; }
+.asks li { background: var(--surface); border-left: 6px solid var(--accent); border-radius: .3rem .8rem .8rem .3rem; padding: .8rem 1rem; }
+.asks b { font-family: var(--display); font-weight: 600; font-size: 1.1rem; display: block; }
+
+/* the StickS3: a narrow portrait screen, a front button under it, a side button on the right */
+.stick-stage { display: flex; flex-wrap: wrap; gap: 2rem 3rem; align-items: flex-start; padding-top: 1.2rem; }
+.stick-stage .controls { flex: 1 1 18rem; }
+.stick { position: relative; flex: none; width: 300px; max-width: 100%; box-sizing: border-box; background: var(--device); border-radius: 30px 30px 34px 34px;
+  padding: 18px 15px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; box-shadow: 0 1.2rem 2.4rem -1.2rem rgba(20, 40, 55, .55); }
+.stick-loop { position: absolute; left: 50%; top: -22px; width: 28px; height: 26px; margin-left: -14px; box-sizing: border-box;
+  border: 6px solid var(--device); border-bottom: 0; border-radius: 14px 14px 0 0; }
+.stick-screen { width: 100%; aspect-ratio: 135 / 240; background: #000; border-radius: 4px; overflow: hidden; }
+.stick-screen svg { display: block; width: 100%; height: 100%; }
+.stick-front, .stick-side { border: 0; padding: 0; background: #CFD3D9; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stick-front { width: 46%; height: 52px; border-radius: 16px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .22); }
+.stick-front.down { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .22); }
+.stick-side { position: absolute; right: -10px; top: 228px; width: 10px; height: 60px; border-radius: 0 7px 7px 0; }
+.stick-side.down { right: -7px; }
+.keys { list-style: none; padding: 0; gap: .6rem; }
+.keys b { font-family: var(--display); font-weight: 600; }
+.stick-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.6rem 1.25rem; }
+.shot { display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+.shot .screen { width: 135px; aspect-ratio: 135 / 240; border-radius: 3px; outline: 5px solid var(--device); }
+.shot b { font-family: var(--display); font-weight: 600; }
+.shot span { color: var(--muted); font-size: .9rem; }
+.stick-true { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; align-items: flex-end; }
+.stick-true .screen { width: 54px; aspect-ratio: 135 / 240; border-radius: 2px; outline: 3px solid var(--device); }
+
+/* life */
+.tail { transform-box: fill-box; transform-origin: 15% 95%; }
+.wag .tail { animation: wag .34s ease-in-out infinite alternate; }
+.wag.fast .tail { animation-duration: .16s; }
+.dog { transform-origin: 160px 216px; animation: breathe 3.4s ease-in-out infinite; }
+.drift { animation: drift 11s ease-in-out infinite alternate; }
+.rise { transform-box: fill-box; transform-origin: center; animation: rise 1.7s ease-out both; }
+.ec { visibility: hidden; }
+.blink .eo { visibility: hidden; } .blink .ec { visibility: visible; }
+@keyframes wag { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+@keyframes breathe { 50% { transform: scale(1.012, 1.02); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 18% { opacity: 1; transform: translateY(0) scale(1); } 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-62px) scale(1.05); } }
+@keyframes drift { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@media (prefers-reduced-motion: reduce) { .tail, .dog, .drift, .rise { animation: none !important; } }
+</style>
+
+<div class="page">
+  <header>
+    <h1>AirPet, redrawn</h1>
+    <p class="lede">A first pass at new artwork for the five moods. It's now a whole dog sitting in a scene, and the scene shows the air: the far hills fade as it gets worse.</p>
+    <p>Pick a mood, then try the reactions. Everything here is drawn at the device's 320 × 240 pixels, so what you see is what the screen can show.</p>
+  </header>
+
+  <div class="stage">
+    <div class="device"><div class="screen" id="hero" aria-live="polite"></div></div>
+    <div class="controls">
+      <div class="group">
+        <h3>Mood, by how it's been breathing</h3>
+        <div class="moods" id="moods"></div>
+      </div>
+      <div class="group">
+        <h3>Reactions</h3>
+        <div class="acts">
+          <button class="act" id="act-pat" data-act="pat">Pat it</button>
+          <button class="act" id="act-peek" data-act="peek">Peekaboo</button>
+          <button class="act" id="act-look" data-act="look">Tilt left</button>
+          <button class="act" id="act-boot" data-act="boot">Waking up</button>
+        </div>
+      </div>
+      <p class="caption" id="caption"></p>
+    </div>
+  </div>
+
+  <section id="sticks3">
+    <h2>AirPet on the StickS3</h2>
+    <p>A pocket AirPet for a backpack: the same dog and the same rules, on a 1.14-inch screen with no touch. Everything is drawn at the stick's 135 × 240 pixels and shown here at twice the size. Click the grey button under the screen to press it, or keep it down for a hold; the side button is on the right. It sniffs, goes out and about, finds things and teaches, and needs no internet on the way: offline, its sniffs go in its bag to be unpacked at home. The clock and the week and month charts stay on the CoreS3.</p>
+    <div class="stick-stage">
+      <div class="stick">
+        <span class="stick-loop" aria-hidden="true"></span>
+        <button class="stick-side" id="stick-side" aria-label="Side button: press for the menu or the next item in it, hold to go straight back to its face"></button>
+        <div class="stick-screen" id="stick-screen"></div>
+        <button class="stick-front" id="stick-front" aria-label="Front button: press, or hold"></button>
+      </div>
+      <div class="controls">
+        <div class="group">
+          <h3>The air</h3>
+          <div class="acts" id="st-moods"></div>
+        </div>
+        <div class="group">
+          <h3>Do something</h3>
+          <div class="acts" id="st-acts">
+            <button class="act" data-st="front">Press front</button>
+            <button class="act" data-st="fronthold">Hold front</button>
+            <button class="act" data-st="side">Press side</button>
+            <button class="act" data-st="sidehold">Hold side</button>
+            <button class="act" data-st="walk" aria-pressed="false">Walk with it</button>
+            <button class="act" data-st="wifi" aria-pressed="false">Wi-Fi: off</button>
+            <button class="act" data-st="tap">Cuddle it</button>
+            <button class="act" data-st="rock">Rock it</button>
+          </div>
+        </div>
+        <p class="caption" id="stick-said" aria-live="polite">Press the front button and it sniffs. The side button opens the menu, where Walkies puts its lead on. Wi-Fi starts off, as on a school run.</p>
+        <div class="group">
+          <h3>How the buttons work</h3>
+          <ul class="keys">
+            <li><b>Front button</b> does the main thing on each screen: a sniff on its face, the next one on the shelf, in the book and in its bag. Holding it is the bigger version: a find popping out, a fact read again.</li>
+            <li><b>Walkies</b> starts from the menu: it hops up, its lead goes on and it trots. Home time, in the same place, ends it, and so do ten minutes of stillness if it's forgotten. If walkies is never started, being carried for three minutes starts one anyway, and it shows it the next time the screen comes on. While out it sniffs by itself every few minutes, 40 times at most.</li>
+            <li><b>Its bag</b> holds the sniffs it takes offline. Out and about there's no Wi-Fi, so the air is revealed at home: back on Wi-Fi each sniff is worked out in the background (the air there, then) and goes into today's air, the bag turns orange, and when a button wakes it, it says "We're home! Press to see what I found!" (or "how it was!", with no finds), and so does coming home with the screen on. A press of the front button shows the trip: one page with a block a sniff in its air's colour, when it began and ended, the best and worst moments and its finds. The next press puts the finds on its shelf, maybe tells a fact about the trip, and shows today's chart with the trip in it; one more goes back to its face. A sniff gives a find only where they'd moved on since the last one, and better air widens the choice. Online, finds come straight away.</li>
+            <li><b>Side button</b> opens the menu: sound on or off first, then walkies (or home time), copycat, its bag, tricks (every animation in turn), its finds, its air facts, today's air and the details. In the menu it steps down to the next item and the front button picks it; from anything the menu opened it goes back to the menu. Held anywhere but setup, it goes straight back to its face.</li>
+            <li><b>Its body</b> does the rest, gently: held calmly in a hand for a moment it's cuddled, eyes shut and hearts rising; rocked gently, it paddles. Knocks and bangs do nothing, so there's no reward for banging it on the table. Left alone for twenty seconds the screen goes off, and a press of either button brings it back.</li>
+            <li><b>The hint</b> above the front button swaps every three seconds between what the buttons do there ("Press: ...", "Hold: ...", and "Side: menu" on its face), so a child can find the trip without being told ("Press: our trip" once it's ready). While it tells an air fact, a press turns the page, and on the last page takes it back.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <h3 class="sub">Every screen</h3>
+    <div class="stick-gallery" id="stick-gallery"></div>
+    <h3 class="sub">At the size of the real screen</h3>
+    <p>The StickS3's screen is about 14 mm by 25 mm, roughly a postage stamp. These are close to that size on a laptop at normal zoom, which is the honest test of whether its mood reads on a backpack.</p>
+    <div class="stick-true" id="stick-true"></div>
+    <h3 class="sub">What I'd like you to decide</h3>
+    <ul class="asks">
+      <li><b>Its mood as an emoji:</b> 🤩 😊 😴 🥵 🤢 on a white disc, in place of the word, so the strip has room. Does a seven-year-old read them as its mood?</li>
+      <li><b>Home and out:</b> a house or a paw print beside its score, so the strip keeps its mood and nothing covers its ears. Clear enough without words?</li>
+      <li><b>One page for the trip:</b> the air at each sniff as coloured blocks, the best and worst moments, then today's chart, rather than a page a sniff. Is that enough to show off a long outing?</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Going for a walk</h2>
+    <p>A first look at walk mode, screen by screen, at the device's real size and pace. The round paw button starts a walk and turns into a house for going home. Use the buttons underneath to see each screen in a different mood: the find it brings back depends on the air.</p>
+    <div class="sniffs" id="walks"></div>
+    <div class="acts" id="walk-acts">
+      <button class="act" id="walk-mood-happy" data-walkmood="happy">On a happy dog</button>
+      <button class="act" id="walk-mood-thriving" data-walkmood="thriving">Thriving</button>
+      <button class="act" id="walk-mood-sleepy" data-walkmood="sleepy">Sleepy</button>
+      <button class="act" id="walk-mood-panting" data-walkmood="panting">Panting</button>
+      <button class="act" id="walk-mood-yucky" data-walkmood="yucky">Poorly</button>
+      <button class="act" id="walk-pause" data-walkpause="1">Pause</button>
+    </div>
+    <h3 class="sub">The twelve finds</h3>
+    <p>Four it can find anywhere, four that need good air, and four that only turn up in the cleanest air.</p>
+    <div class="finds" id="finds"></div>
+  </section>
+
+  <section>
+    <h2>What should its paws do while it's being petted?</h2>
+    <p>A stroke should look different from a pat. Here are three things its front paws could do for as long as the stroking goes on, next to how it is now. They play at the device's real pace. Tell me the one you like.</p>
+    <div class="sniffs" id="pets"></div>
+    <div class="acts" id="pet-acts">
+      <button class="act" id="pet-mood-happy" data-petmood="happy">On a happy dog</button>
+      <button class="act" id="pet-mood-thriving" data-petmood="thriving">Thriving</button>
+      <button class="act" id="pet-mood-sleepy" data-petmood="sleepy">Sleepy</button>
+      <button class="act" id="pet-mood-yucky" data-petmood="yucky">Poorly</button>
+      <button class="act" id="pet-pause" data-petpause="1">Pause</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>How should it look while it's sniffing?</h2>
+    <p>Four ways to show it's busy checking the air. They play at about nine frames a second, which is what the device can draw, so this is how each would really look. Tell me the one you like, or which bits to mix.</p>
+    <div class="sniffs" id="sniffs"></div>
+    <div class="acts">
+      <button class="act" id="sniff-mood-happy" data-sniffmood="happy">On a happy dog</button>
+      <button class="act" id="sniff-mood-sleepy" data-sniffmood="sleepy">Sleepy</button>
+      <button class="act" id="sniff-mood-panting" data-sniffmood="panting">Panting</button>
+      <button class="act" id="sniff-pause" data-sniffpause="1">Pause</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>At the size of the real screen</h2>
+    <p>The CoreS3's screen is two inches across. These are roughly that size on a laptop, which is the honest test of whether a mood reads at arm's length.</p>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <section>
+    <h2>What changed from the first version</h2>
+    <ul>
+      <li><b>A body, so posture carries the mood.</b> It bounces when thriving, sits when happy, slumps when sleepy, hangs its head when panting, and lies down under a blanket when poorly.</li>
+      <li><b>A chunky outline.</b> One dark brown line around the whole dog, like a sticker. It holds together on a small screen where thin shapes break up.</li>
+      <li><b>A scene that shows the air.</b> Hills and trees are crisp in clean air and vanish into haze in bad air, which is what pollution really does to a view.</li>
+      <li><b>Poorly is looked-after, not gross.</b> A cool cloth, a thermometer and a blanket. It's ill and being cared for, and it'll mend.</li>
+      <li><b>A collar with a tag.</b> It gives it an identity now, and somewhere to hang the things it collects later.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What I'd like you to decide</h2>
+    <ul class="asks">
+      <li><b>Is this the right dog?</b> Proportions, face, how Shiba it looks. This is the one to get right before anything else.</li>
+      <li><b>Is poorly too much, or not enough?</b> It has to be clearly the worst state without frightening a five-year-old.</li>
+      <li><b>Outline weight and collar colour.</b> Both are one-line changes, so say if either feels off.</li>
+    </ul>
+    <p>Once the look is agreed, I export each pose as images for the device and rebuild the animations on top of them.</p>
+  </section>
+</div>
+
+<script>
+const INK = '#3B2A22', CREAM = '#FFF4E2', BLUSH = '#F4A19C', TONGUE = '#F47C92', MOUTH = '#7A2E3A',
+      COLLAR = '#2BA59A', TAG = '#FFD34D', UI = '#1A2238';
+
+const MOODS = {
+  thriving: { label: 'Thriving', range: '80–100', score: 92, sky: '#A9E2FA', ground: '#7CCB6A', tuft: '#5FB04E', hillFar: '#BDE8C6', hillNear: '#93D6A2',
+    vis: 1, haze: 0, sun: ['#FFD95A', 1], fur: '#E8973F', shade: '#CC7A28', lift: 9, headDy: 0, headRot: 0, ear: 0, eye: 'sparkle', mouth: 'tongue', paws: 'up',
+    wag: true, cheek: BLUSH, extras: ['clouds', 'flowers', 'sparkles', 'heart'],
+    caption: 'Clean air. The sky is clear, every hill and tree is crisp, and it can\'t sit still.' },
+  happy: { label: 'Happy', range: '60–79', score: 71, sky: '#BFE8F8', ground: '#8FD07A', tuft: '#72B95E', hillFar: '#C6E6CC', hillNear: '#A4D8AE',
+    vis: .85, haze: .04, sun: ['#FFE07A', 1], fur: '#E8973F', shade: '#CC7A28', lift: 0, headDy: 0, headRot: 0, ear: 0, eye: 'smile', mouth: 'w', paws: 'down',
+    wag: true, cheek: BLUSH, extras: ['clouds', 'flowers'],
+    caption: 'Good air. A contented sit and a slow wag. The far hills are just starting to soften.' },
+  sleepy: { label: 'Sleepy', range: '40–59', score: 52, sky: '#D9E4E8', ground: '#A6C596', tuft: '#8CAE7C', hillFar: '#C9D8CC', hillNear: '#B4CDB6',
+    vis: .5, haze: .16, sun: ['#F6EBC4', .8], fur: '#E09444', shade: '#C47A30', lift: 0, headDy: 7, headRot: -6, ear: 14, eye: 'half', mouth: 'yawn', paws: 'down',
+    wag: false, cheek: BLUSH, extras: ['greyclouds', 'zzz'],
+    caption: 'Air getting iffy. The far hills have gone pale, the sun is a dull disc, and it\'s flagging.' },
+  panting: { label: 'Panting', range: '20–39', score: 33, sky: '#DCCBA6', ground: '#B4AE84', tuft: '#9A946C', hillFar: '#CFC3A2', hillNear: '#C0B892',
+    vis: .22, haze: .3, sun: ['#E9A96A', .75], fur: '#D9924C', shade: '#BC7836', lift: 0, headDy: 10, headRot: 0, ear: 27, eye: 'worried', mouth: 'pant', paws: 'down',
+    wag: false, cheek: '#F0B49A', extras: ['smog', 'sweat'],
+    caption: 'Poor air. An ochre haze has swallowed the hills. It\'s distressed, not playing.' },
+  yucky: { label: 'Poorly', range: '0–19', score: 14, sky: '#BDB9A2', ground: '#9E9C84', tuft: '#87856E', hillFar: '#B4B09A', hillNear: '#ABA78F',
+    vis: 0, haze: .42, sun: null, fur: '#D2A26C', shade: '#B4854F', pose: 'lie', ear: 44, eye: 'poorly', mouth: 'wavy',
+    wag: false, cheek: '#D3DDAA', extras: ['smog', 'specks'],
+    caption: 'Bad air. Nothing to see but murk. It\'s tucked up and being looked after, and it will get better.' },
+};
+
+const star = (x, y, r, c) => `<path d="M${x},${y - r} Q${x},${y} ${x + r},${y} Q${x},${y} ${x},${y + r} Q${x},${y} ${x - r},${y} Q${x},${y} ${x},${y - r}Z" fill="${c}"/>`;
+const heart = (x, y, s, c) => `<path d="M${x},${y + s * .9} C${x - s * 1.5},${y - s * .1} ${x - s * .75},${y - s * 1.15} ${x},${y - s * .35} C${x + s * .75},${y - s * 1.15} ${x + s * 1.5},${y - s * .1} ${x},${y + s * .9}Z" fill="${c}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+const cloud = (x, y, s, c, op = 1) => `<g fill="${c}" opacity="${op}"><circle cx="${x}" cy="${y}" r="${10 * s}"/><circle cx="${x + 14 * s}" cy="${y - 6 * s}" r="${13 * s}"/><circle cx="${x + 30 * s}" cy="${y}" r="${10 * s}"/><rect x="${x - 2 * s}" y="${y - 1 * s}" width="${34 * s}" height="${11 * s}" rx="${5.5 * s}"/></g>`;
+const tree = (x, y, c) => `<rect x="${x - 1.5}" y="${y}" width="3" height="9" fill="#8A6A4A"/><circle cx="${x}" cy="${y - 3}" r="7.5" fill="${c}"/>`;
+const drop = (x, y) => `<path d="M${x},${y - 7} Q${x + 6},${y + 2} ${x},${y + 5} Q${x - 6},${y + 2} ${x},${y - 7}Z" fill="#9FDCF0" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+
+function scene(m) {
+  let s = `<rect width="320" height="240" fill="${m.sky}"/>`;
+  if (m.sun) s += `<circle cx="262" cy="72" r="29" fill="${m.sun[0]}" opacity="${m.sun[1] * .3}"/><circle cx="262" cy="72" r="19" fill="${m.sun[0]}" opacity="${m.sun[1]}"/>`;
+  if (m.extras.includes('clouds')) s += cloud(34, 74, 1.05, '#FFFFFF') + cloud(196, 98, .62, '#FFFFFF', .9);
+  if (m.extras.includes('greyclouds')) s += cloud(26, 76, 1.1, '#C3CED3') + cloud(54, 122, .6, '#CBD5D9', .9);
+  // the view: this is what air quality does to a landscape
+  s += `<g opacity="${m.vis}"><path d="M0,188 Q46,146 96,170 T186,158 T262,166 T320,146 V204 H0Z" fill="${m.hillFar}"/>${tree(250, 154, '#6FBF7E')}</g>`;
+  s += `<g opacity="${Math.min(1, m.vis * .85 + .15)}"><path d="M0,198 Q62,168 132,188 T250,178 T320,188 V208 H0Z" fill="${m.hillNear}"/>${tree(36, 176, '#58A868')}${tree(54, 180, '#63B272')}${tree(292, 174, '#58A868')}</g>`;
+  if (m.haze) s += `<rect width="320" height="210" fill="${m.sky}" opacity="${m.haze}"/>`;
+  if (m.extras.includes('smog')) s += `<g class="drift" fill="#8F8770" opacity=".3"><rect x="-20" y="62" width="190" height="15" rx="7.5"/><rect x="150" y="96" width="210" height="13" rx="6.5"/><rect x="-10" y="132" width="150" height="12" rx="6"/><rect x="200" y="150" width="140" height="11" rx="5.5"/></g>`;
+  s += `<path d="M0,202 Q160,190 320,202 V240 H0Z" fill="${m.ground}"/>`;
+  s += `<g stroke="${m.tuft}" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M22,222 l4,-7 l3,7"/><path d="M70,232 l4,-7 l3,7"/><path d="M252,228 l4,-7 l3,7"/><path d="M296,214 l4,-7 l3,7"/><path d="M44,206 l3,-5 l3,5"/></g>`;
+  if (m.extras.includes('flowers')) s += [[40, 226], [86, 214], [240, 212], [278, 228], [300, 232]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#FFFFFF"/><circle cx="${x}" cy="${y}" r="1.8" fill="#FFC93C"/>`).join('');
+  if (m.extras.includes('specks')) s += `<g fill="${INK}" opacity=".3">` + [[24, 44, 2], [70, 96, 1.6], [112, 36, 2.2], [208, 30, 1.8], [258, 76, 2.2], [296, 118, 1.6], [236, 128, 2], [40, 150, 1.8], [286, 40, 1.5], [152, 64, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('') + `</g>`;
+  return s;
+}
+
+function eyePair(type, fur, look = 0) {
+  const one = (x) => {
+    const arc = (bow, w = 4) => `<path d="M${x - 9},${98 + (bow < 0 ? 3 : -2)} Q${x},${98 + bow} ${x + 9},${98 + (bow < 0 ? 3 : -2)}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const open = (rx, ry) => `<ellipse cx="${x + look}" cy="98" rx="${rx}" ry="${ry}" fill="${INK}"/><circle cx="${x + look - 2.6}" cy="${98 - ry * .38}" r="${rx * .36}" fill="#fff"/><circle cx="${x + look + 3}" cy="${98 + ry * .35}" r="${rx * .15}" fill="#fff"/>`;
+    const blinkable = (inner) => `<g class="eo">${inner}</g><g class="ec">${arc(8)}</g>`;
+    switch (type) {
+      case 'sparkle': return blinkable(open(9.5, 11) + star(x + look + 4.5, 93, 3, '#fff'));
+      case 'open': return blinkable(open(8.5, 10));
+      case 'smile': return look ? blinkable(open(8, 9.5)) : arc(-10);
+      case 'joy': return arc(-13, 4.5);
+      case 'half': return blinkable(open(8, 9) + `<rect x="${x - 12}" y="85" width="24" height="12.5" fill="${fur}"/><path d="M${x - 10},97.5 h20" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`);
+      case 'worried': {
+        const s = x < 160 ? 1 : -1;
+        return blinkable(open(7, 8.5)) + `<path d="M${x - 11 * s},86 L${x + 9 * s},79" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`;
+      }
+      case 'poorly': return arc(9) + `<path d="M${x - 6},109 q6,3 12,0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" opacity=".45"/>`;
+      case 'closed': return arc(8);
+      case 'wide': return `<circle cx="${x}" cy="97" r="13.5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="${x}" cy="98" r="6.5" fill="${INK}"/><circle cx="${x - 2}" cy="95.5" r="2.2" fill="#fff"/>`;
+    }
+    return '';
+  };
+  return one(136) + one(184);
+}
+
+function mouthSVG(type) {
+  const line = `fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
+  const w = `<path d="M160,122 V128 M160,128 Q152,138 142,130 M160,128 Q168,138 178,130" ${line}/>`;
+  const open = (h) => `<path d="M145,131 Q160,140 175,131 Q${175},${131 + h} 160,${133 + h} Q145,${131 + h} 145,131Z" fill="${MOUTH}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  switch (type) {
+    case 'w': return w;
+    case 'tongue': return open(17) + `<path d="M152,140 h16 v13 a8,8 0 0 1 -16,0Z" fill="${TONGUE}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M160,142 v10" stroke="#D95E78" stroke-width="2" stroke-linecap="round"/>` + `<path d="M160,122 V128" ${line}/>`;
+    case 'pant': return open(15) + `<path d="M160,141 h15 v16 a7.5,7.5 0 0 1 -15,0Z" transform="rotate(12 167 141)" fill="${TONGUE}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` + `<path d="M160,122 V128" ${line}/>`;
+    case 'yawn': return `<path d="M160,122 V126" ${line}/><ellipse cx="160" cy="134" rx="6.5" ry="7.5" fill="${MOUTH}" stroke="${INK}" stroke-width="3"/>`;
+    case 'wavy': return `<path d="M160,122 V127 M145,133 q5,-6 10,0 t10,0 t10,0" ${line}/>`;
+    case 'o': return `<path d="M160,122 V126" ${line}/><ellipse cx="160" cy="133" rx="5" ry="5.5" fill="${MOUTH}" stroke="${INK}" stroke-width="3"/>`;
+  }
+  return w;
+}
+
+// The nose. For sniffing it can shift (dx, dy), squash (sx, sy) and wrinkle: little
+// creases above it, the way a dog's muzzle bunches when it scents something.
+function noseSVG(n) {
+  // the everyday nose, exactly as first drawn, so unchanged poses render identically
+  if (!n) return `<ellipse cx="160" cy="116" rx="9.5" ry="7" fill="${INK}"/><ellipse cx="157" cy="113.5" rx="3.2" ry="1.7" fill="#fff" opacity=".55"/>`;
+  const x = 160 + (n.dx || 0), y = 116 + (n.dy || 0), rx = 9.5 * (n.sx || 1), ry = 7 * (n.sy || 1);
+  let out = '';
+  if (n.dx || n.dy) out += `<path d="M${x},${y + ry - 1} L160,123" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
+  if (n.wrinkle) out += `<g fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" opacity=".8">
+      <path d="M${x - 17},${y - 6} q5,-6 12,-2"/><path d="M${x + 17},${y - 6} q-5,-6 -12,-2"/>
+      <path d="M${x - 6},${y - 11} q6,-3 12,0"/></g>`;
+  if (n.swish) {                                     // comic motion ticks on the side it just left
+    const sx = x - n.swish * (rx + 7);
+    out += `<g fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" opacity=".55">
+      <path d="M${sx},${y - 4} h${-5 * n.swish}"/><path d="M${sx},${y + 2} h${-7 * n.swish}"/></g>`;
+  }
+  out += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${INK}"${n.tilt ? ` transform="rotate(${n.tilt} ${x} ${y})"` : ''}/><ellipse cx="${x - 3}" cy="${y - ry * .36}" rx="${rx * .34}" ry="${ry * .24}" fill="#fff" opacity=".55"/>`;
+  return out;
+}
+
+// the head is the same in both poses; (160, 100) is its centre
+function headShapes(ear) {
+  return `<ellipse cx="160" cy="100" rx="60" ry="52"/><circle cx="103" cy="114" r="13"/><circle cx="109" cy="128" r="11"/><circle cx="217" cy="114" r="13"/><circle cx="211" cy="128" r="11"/>
+    <path d="M110,74 L121,22 L152,54Z" transform="rotate(${-ear} 128 70)"/><path d="M210,74 L199,22 L168,54Z" transform="rotate(${ear} 192 70)"/>`;
+}
+function headFill(m, o) {
+  const fur = m.fur, eye = o.eye || m.eye, mouth = o.mouth || m.mouth;
+  return `<g fill="${fur}" stroke="${fur}" stroke-width="2" stroke-linejoin="round">
+      <path d="M110,74 L121,22 L152,54Z" transform="rotate(${-m.ear} 128 70)"/><path d="M210,74 L199,22 L168,54Z" transform="rotate(${m.ear} 192 70)"/></g>
+    <g fill="${CREAM}"><path d="M120,66 L124,37 L142,57Z" transform="rotate(${-m.ear} 128 70)"/><path d="M200,66 L196,37 L178,57Z" transform="rotate(${m.ear} 192 70)"/></g>
+    <ellipse cx="160" cy="100" rx="60" ry="52" fill="${fur}"/><circle cx="103" cy="114" r="13" fill="${fur}"/><circle cx="217" cy="114" r="13" fill="${fur}"/>
+    <g fill="${CREAM}"><circle cx="109" cy="128" r="11"/><circle cx="211" cy="128" r="11"/>
+      <ellipse cx="160" cy="126" rx="41" ry="26"/><ellipse cx="123" cy="118" rx="21" ry="19"/><ellipse cx="197" cy="118" rx="21" ry="19"/>
+      <ellipse cx="137" cy="77" rx="8.5" ry="5" transform="rotate(-14 137 77)"/><ellipse cx="183" cy="77" rx="8.5" ry="5" transform="rotate(14 183 77)"/></g>
+    ${eyePair(eye, fur, o.look || 0)}
+    <ellipse cx="116" cy="119" rx="9.5" ry="5.5" fill="${m.cheek}" opacity=".75"/><ellipse cx="204" cy="119" rx="9.5" ry="5.5" fill="${m.cheek}" opacity=".75"/>
+    ${mouthSVG(mouth)}
+    ${noseSVG(o.nose)}`;
+}
+
+const OUT = `fill="${INK}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"`;
+const BODY = 'M116,214 C99,176 122,140 160,140 C198,140 221,176 204,214 Z';
+
+// both front legs raised, for a belly rub: from the shoulders up beside its head, paws at
+// the ends. o.legsUp = { l: degrees, r: degrees } from straight up, outwards positive.
+function legsUp(q, fur) {
+  const leg = (sx, side, deg) => {
+    const a = (deg * side) * Math.PI / 180, len = 52, x = sx + Math.sin(a) * len, y = 182 - Math.cos(a) * len;
+    return `<path d="M${sx},182 L${x.toFixed(1)},${y.toFixed(1)}" stroke="${INK}" stroke-width="27" stroke-linecap="round"/>`
+      + `<path d="M${sx},182 L${x.toFixed(1)},${y.toFixed(1)}" stroke="${fur}" stroke-width="18" stroke-linecap="round"/>`
+      + `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12" ry="10" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`;
+  };
+  return leg(138, -1, q.l || 30) + leg(182, 1, q.r || 30);
+}
+
+function dogSit(m, o) {
+  const fur = m.fur, sh = m.shade, lift = o.lift != null ? o.lift : (m.lift || 0);
+  if (o.earsUp) m = Object.assign({}, m, { ear: 0 });
+  if (o.ear != null) m = Object.assign({}, m, { ear: o.ear });
+  const headT = `translate(0 ${(m.headDy || 0) + (o.dy || 0)}) rotate(${(m.headRot || 0) + (o.rot || 0)} 160 150)`;
+  const tailT = o.tail ? ` transform="rotate(${o.tail} 204 188)"` : '';
+  const paw = (x, y, rx, ry, rot = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`;
+  const up = m.paws === 'up';
+  // o.paws moves its front paws: { l: { dx, dy, s, rot }, r: { ... } }; nothing given, nothing moves
+  const front = (x, side) => { const q = (o.paws || {})[side] || {}, s = q.s || 1; return paw(x + (q.dx || 0), 212 + (q.dy || 0), 13 * s, 8 * s, q.rot || 0); };
+  // o.dx / o.turn move and turn the whole dog (zoomies, rolling over); the shadow stays put
+  return `<ellipse cx="${160 + (o.dx || 0)}" cy="217" rx="${62 - lift * 2.2}" ry="${7 - lift * .25}" fill="${INK}" opacity=".16"/>
+  <g class="dog"><g transform="translate(${o.dx || 0} ${-lift}) rotate(${o.turn || 0} 160 196)">
+    <g ${OUT}><g class="tail"${tailT}><circle cx="217" cy="168" r="21"/></g><path d="${BODY}"/><ellipse cx="124" cy="202" rx="19" ry="15"/><ellipse cx="196" cy="202" rx="19" ry="15"/><g transform="${headT}">${headShapes(m.ear)}</g></g>
+    <g class="tail"${tailT}><circle cx="217" cy="168" r="21" fill="${fur}"/><circle cx="222" cy="162" r="12.5" fill="${CREAM}"/><circle cx="216" cy="167" r="8" fill="${fur}"/></g>
+    <path d="${BODY}" fill="${fur}"/><ellipse cx="124" cy="202" rx="19" ry="15" fill="${fur}"/><ellipse cx="196" cy="202" rx="19" ry="15" fill="${fur}"/>
+    <path d="M110,200 q3,-14 17,-13 M210,200 q-3,-14 -17,-13" fill="none" stroke="${sh}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="160" cy="${152 + (m.headDy || 0)}" rx="45" ry="11" fill="${sh}" opacity=".6"/>
+    <g fill="${CREAM}"><ellipse cx="160" cy="190" rx="24" ry="25"/><circle cx="146" cy="170" r="9"/><circle cx="160" cy="166" r="10"/><circle cx="174" cy="170" r="9"/></g>
+    ${o.legsUp ? '' : front(142, 'l') + front(178, 'r')}
+    ${up ? paw(133, 184, 9, 12.5, 18) + paw(187, 184, 9, 12.5, -18) : ''}
+    <path d="M119,${150 + (m.headDy || 0)} Q160,${174 + (m.headDy || 0)} 201,${150 + (m.headDy || 0)}" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>
+    <path d="M119,${150 + (m.headDy || 0)} Q160,${174 + (m.headDy || 0)} 201,${150 + (m.headDy || 0)}" fill="none" stroke="${COLLAR}" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="160" cy="${172 + (m.headDy || 0)}" r="6.5" fill="${TAG}" stroke="${INK}" stroke-width="2.4"/>
+    <g transform="${headT}">${headFill(m, o)}</g>${o.legsUp ? legsUp(o.legsUp, fur) : ''}
+  </g></g>`;
+}
+
+function dogLie(m, o) {
+  if (o.earsUp) m = Object.assign({}, m, { ear: 24 });
+  const fur = m.fur;
+  const headT = 'translate(-42 60) rotate(-7 160 100)';
+  const paw = (x, y, side) => { const q = (o.paws || {})[side] || {}, s = q.s || 1; return `<ellipse cx="${x + (q.dx || 0)}" cy="${y + (q.dy || 0)}" rx="${14 * s}" ry="${8 * s}" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`; };
+  return `<ellipse cx="170" cy="224" rx="108" ry="7" fill="${INK}" opacity=".16"/>
+  <g class="dog">
+    <g ${OUT}><ellipse cx="258" cy="200" rx="17" ry="10" transform="rotate(-14 258 200)"/><ellipse cx="184" cy="198" rx="74" ry="24"/><g transform="${headT}">${headShapes(m.ear)}</g></g>
+    <ellipse cx="258" cy="200" rx="17" ry="10" transform="rotate(-14 258 200)" fill="${fur}"/><ellipse cx="267" cy="197" rx="7" ry="5.5" fill="${CREAM}"/>
+    <ellipse cx="184" cy="198" rx="74" ry="24" fill="${fur}"/>
+    <path d="M150,186 Q196,160 250,184 Q258,204 250,221 L150,221 Q142,204 150,186Z" fill="#8DB9DA" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M152,190 Q196,166 248,188" fill="none" stroke="#C9E2F2" stroke-width="6" stroke-linecap="round"/>
+    <g fill="#fff" opacity=".7"><circle cx="176" cy="200" r="3.2"/><circle cx="204" cy="194" r="3.2"/><circle cx="230" cy="204" r="3.2"/><circle cx="192" cy="212" r="3.2"/><circle cx="220" cy="214" r="3.2"/></g>
+    ${paw(98, 217, 'l')}${paw(140, 219, 'r')}
+    <g transform="${headT}">${headFill(m, o)}
+      <path d="M172,131 L196,138" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M172,131 L196,138" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="198" cy="138.5" r="4.4" fill="#E8657F" stroke="${INK}" stroke-width="2"/>
+      <rect x="132" y="44" width="56" height="21" rx="10" fill="#D6ECF7" stroke="${INK}" stroke-width="3"/><path d="M144,54 h30" stroke="#B4D7EA" stroke-width="3" stroke-linecap="round"/><circle cx="192" cy="50" r="6" fill="#D6ECF7" stroke="${INK}" stroke-width="3"/>
+    </g>
+  </g>`;
+}
+
+function pill(x, text, right) {
+  const w = text.length * 8.6 + 22;
+  const x0 = right ? x - w : x;
+  return `<rect x="${x0}" y="8" width="${w}" height="24" rx="12" fill="#fff" opacity=".82"/><text x="${x0 + w / 2}" y="25" text-anchor="middle" fill="${UI}">${text}</text>`;
+}
+
+function pom(key, o = {}) {
+  const m = MOODS[key];
+  let extras = '';
+  if (m.extras.includes('sparkles')) extras += star(60, 118, 9, '#FFD34D') + star(258, 132, 8, '#FFD34D') + star(96, 52, 6, '#FFFFFF');
+  if (m.extras.includes('heart')) extras += heart(238, 108, 8, '#F0627C');
+  if (m.extras.includes('zzz')) {
+    const z = (x, y, s) => `<path d="M${x},${y} h${s} l${-s},${s} h${s}" />`;
+    extras += `<g fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".55">${z(232, 96, 8)}${z(247, 76, 10.5)}${z(264, 51, 13.5)}</g>`;
+  }
+  if (m.extras.includes('sweat')) extras += drop(222, 74) + drop(98, 92);
+  if (o.whiff != null) {
+    // t runs 0..1: each curl of air starts well outside its head, swoops in to its nose,
+    // and fades as it arrives
+    const head = (m.headDy || 0) + (o.dy || 0) - (m.lift || 0);
+    const curl = (side, t, rise) => {
+      if (t <= 0 || t >= 1) return '';
+      const e = t * t * (3 - 2 * t);                               // ease in and out
+      const x = 160 + side * (132 - 104 * e), y = 116 + head - rise * (1 - e) * (1 - e);
+      const op = (t < .15 ? t / .15 : t > .8 ? (1 - t) / .2 : 1), k = side * (1 - .35 * e);
+      const d = `M${x},${y} q${9 * k},-11 ${18 * k},-1 q${8 * k},9 ${16 * k},-1`;
+      return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round" opacity="${op * .5}"/><path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="${op}"/>`;
+    };
+    const t = o.whiff;
+    extras += curl(1, t, 46) + curl(-1, (t + .5) % 1, 60) + curl(1, (t + .66) % 1, -30);
+  }
+  if (typeof o.hearts === 'number') {
+    const spots = m.pose === 'lie' ? [[212, 168, 9], [240, 150, 7], [218, 132, 8]] : [[58, 170, 9], [80, 150, 7], [50, 130, 8]];
+    extras += spots.map(([x, y, sz], i) => { const t = (o.hearts + i * .33) % 1, op = t < .2 ? t / .2 : t > .7 ? (1 - t) / .3 : 1;
+      return `<g opacity="${op}" transform="translate(0 ${-34 * t})">${heart(x, y, sz, '#F0627C')}</g>`; }).join('');
+  } else if (o.hearts) {
+    // each heart fades in, drifts up and fades out, one after another
+    const spots = m.pose === 'lie' ? [[212, 168, 9], [240, 150, 7], [218, 132, 8]] : [[58, 170, 9], [80, 150, 7], [50, 130, 8]];
+    extras += spots.map(([x, y, sz], i) => `<g class="rise" style="animation-delay:${i * .28}s">${heart(x, y, sz, '#F0627C')}</g>`).join('');
+  }
+  const dog = o.dog === false ? '' : (m.pose === 'lie' && !o.sit ? dogLie(m, o) : dogSit(m, o));   // o.sit: out of bed, for a walk
+  const box = o.box || [0, 0, 320, 240];
+  const ui = o.ui === false ? '' : `<g font-family="Montserrat, system-ui, sans-serif" font-weight="600" font-size="14">${pill(8, m.label)}${pill(312, 'air ' + m.score, true)}${o.note ? `<rect x="8" y="210" width="${o.note.length * 7.4 + 22}" height="22" rx="11" fill="#fff" opacity=".82"/><text x="19" y="225.5" font-size="12.5" fill="${UI}">${o.note}</text>` : ''}</g>`;
+  const cls = [(m.wag || o.wag) ? 'wag' : '', o.fast ? 'fast' : ''].join(' ');
+  // o.plain: no scene, just it on the mood's sky (the small clock-face sprites); o.scale shrinks the output
+  const sc = o.scale || 1;
+  return `<svg class="${cls}" viewBox="${box.join(' ')}"${o.box ? ` width="${Math.round(box[2] * sc)}" height="${Math.round(box[3] * sc)}"` : ''} xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AirPet, ${m.label.toLowerCase()}">${o.plain ? `<rect width="320" height="240" fill="${m.sky}"/>` : scene(m)}${dog}${extras}${ui}${o.over || ''}</svg>`;
+}
+
+// Every pose the device shows. The sprite renderer (tools/render_sprites.sh) draws each
+// of these for each mood; faces.py on the device refers to them by these names.
+const PAW_L = { dy: -13, dx: -3, rot: 22 }, PAW_R = { dy: -13, dx: 3, rot: -22 };   // a lifted front paw
+// One step of the trot (0 = left paw planted, 1 = both down, 2 = right paw planted) and
+// one beat of the hop it does when a walk starts. Both depend on how well it is.
+const WELL = (key) => key === 'happy' || key === 'thriving';
+function trotStep(key, step) {
+  const well = WELL(key), hi = well ? 7 : 3, lo = well ? 2 : 1;
+  const down = { dy: hi + 2, s: 1.2 }, up = { dy: -3, s: .9 };
+  const o = step === 0 ? { lift: hi, rot: 3, paws: { l: down, r: up } }
+          : step === 2 ? { lift: hi, rot: -3, paws: { l: up, r: down } }
+          : { lift: lo, paws: { l: { dy: lo }, r: { dy: lo } } };
+  if (well) { o.tail = step === 1 ? 12 : -14; o.mouth = 'tongue'; o.eye = 'open'; }
+  return o;
+}
+const hop = (key, up) => WELL(key) ? { lift: up ? 14 : 9, earsUp: true, eye: 'wide', mouth: 'tongue', tail: up ? 12 : -14 }
+                                   : { lift: up ? 5 : 2, earsUp: true, eye: 'wide', mouth: 'o' };
+const POSES = {
+  // an entry is the pose itself, or a function of the mood that returns it
+  trot_0: (k) => trotStep(k, 0), trot_1: (k) => trotStep(k, 1), trot_2: (k) => trotStep(k, 2),
+  hop_up: (k) => hop(k, true), hop_dn: (k) => hop(k, false),
+  base: {}, blink: { eye: 'closed' }, look_l: { look: -4 }, look_r: { look: 4 },
+  wag_up: { tail: -14 }, wag_dn: { tail: 12 },
+  joy: { eye: 'joy', earsUp: true }, joy_up: { eye: 'joy', earsUp: true, tail: -14 }, joy_dn: { eye: 'joy', earsUp: true, tail: 12 },
+  wide: { eye: 'wide', mouth: 'o', earsUp: true }, closed: { eye: 'closed' },
+  sniff: { eye: 'open', mouth: 'w', earsUp: true, dy: -5, nose: { sx: 1.05 } },
+  sniff_in: { eye: 'open', mouth: 'w', earsUp: true, dy: -5, nose: { dy: -2, sx: 1.22, sy: .68, wrinkle: true } },   // the scrunch
+  shake_a: { eye: 'closed', earsUp: true, tail: -14 }, shake_b: { eye: 'closed', ear: 30, tail: 12 },
+  // being petted: it paddles, lifting one front paw and then the other (with and without the wag)
+  paw_l: { eye: 'joy', earsUp: true, paws: { l: PAW_L } }, paw_r: { eye: 'joy', earsUp: true, paws: { r: PAW_R } },
+  paw_l_up: { eye: 'joy', earsUp: true, tail: -14, paws: { l: PAW_L } }, paw_l_dn: { eye: 'joy', earsUp: true, tail: 12, paws: { l: PAW_L } },
+  paw_r_up: { eye: 'joy', earsUp: true, tail: -14, paws: { r: PAW_R } }, paw_r_dn: { eye: 'joy', earsUp: true, tail: 12, paws: { r: PAW_R } },
+  // listening (copycat): its head tilts one way, then the other, ears up
+  tilt_l: { rot: -16, earsUp: true, eye: 'open', dy: -2 }, tilt_r: { rot: 16, earsUp: true, eye: 'open', dy: -2 },
+  // zoomies (really clean air): dashing side to side, ears up, tongue out, with a bounce between
+  zoom_l: { dx: -22, turn: -10, lift: 6, earsUp: true, eye: 'joy', mouth: 'tongue', tail: -14 },
+  zoom_up: { lift: 16, earsUp: true, eye: 'wide', mouth: 'tongue', tail: 12 },
+  zoom_r: { dx: 22, turn: 10, lift: 6, earsUp: true, eye: 'joy', mouth: 'tongue', tail: 12 },
+  // play bow (walkies): head low, front paws out wide, tail going
+  bow_up: { dy: 10, lift: -4, earsUp: true, eye: 'joy', mouth: 'tongue', tail: -14, paws: { l: { dx: -20, dy: 8, s: 1.35, rot: 15 }, r: { dx: 20, dy: 8, s: 1.35, rot: -15 } } },
+  bow_dn: { dy: 10, lift: -4, earsUp: true, eye: 'joy', mouth: 'tongue', tail: 12, paws: { l: { dx: -20, dy: 8, s: 1.35, rot: 15 }, r: { dx: 20, dy: 8, s: 1.35, rot: -15 } } },
+  // a long cuddle: paws up for a belly rub, waving one way then the other (a sideways
+  // roll-over didn't fit the stick's tall crop)
+  belly_l: { lift: -4, rot: -10, eye: 'joy', mouth: 'tongue', earsUp: true, tail: 12, legsUp: { l: 45, r: 25 } },
+  belly_r: { lift: -4, rot: 10, eye: 'joy', mouth: 'tongue', earsUp: true, tail: -14, legsUp: { l: 25, r: 45 } },
+  // shaking it off (after poor air): a wobble one way, then the other, eyes shut
+  shake_l: { turn: -7, eye: 'closed', ear: 30, tail: -14 }, shake_r: { turn: 7, eye: 'closed', earsUp: true, tail: 12 },
+};
+// Sniffing prototypes. Each is a loop of frames at the device's real pace (about nine a
+// second), so what moves here is what the screen can show. Pick one; its frames become poses.
+const SNIFF_BASE = { eye: 'open', mouth: 'w', earsUp: true, dy: -5 };
+const SCRUNCH = { dy: -2, sx: 1.22, sy: .68, wrinkle: true };       // the wrinkly sniff: low, wide and creased
+const SNIFFS = {
+  wiggle: { name: 'Waggly nose', what: 'Its nose swings side to side like a metronome, with little swish marks.',
+    frames: [{ nose: { dx: 0, sx: 1.1 } }, { nose: { dx: 7, tilt: 12, sx: 1.1, swish: 1 } }, { nose: { dx: 0, sx: 1.1 } }, { nose: { dx: -7, tilt: -12, sx: 1.1, swish: -1 } }] },
+  wrinkle: { name: 'Wrinkly nose', what: 'Sniff-sniff, pause. Its nose scrunches up and its muzzle creases, twice, then it waits.',
+    frames: [{ nose: SCRUNCH }, { nose: { sx: 1.05 } }, { nose: SCRUNCH }, { nose: { sx: 1.05 } }, { nose: { sx: 1.05 } }, { nose: { sx: 1.05 } }] },
+  scent: { name: 'Catching a scent', what: 'Curls of air swoop in to its nose from either side, and it scrunches as each one lands.',
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({ whiff: i / 10, nose: (i % 5 === 4) ? SCRUNCH : { sx: 1.05 } })) },
+  works: { name: 'The works', what: 'All of it: its head bobs, its nose scrunches in a double sniff, and the scent swoops in.',
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({ whiff: i / 10, dy: (i === 0 || i === 2) ? -9 : -5, nose: (i === 0 || i === 2) ? SCRUNCH : { sx: 1.05 } })) },
+};
+
+// Petting prototypes: what its front paws do while it's being stroked, so a stroke looks
+// different from a pat. Same pace as the device (PET_FRAME_MS, about eight frames a second).
+const PETS = {
+  now: { name: 'As it is now', what: 'For comparison: eyes shut, hearts, a wagging tail. Its paws stay put, so it looks much like a pat.',
+    frames: [{}, {}] },
+  inout: { name: 'In and out', what: 'Both front paws slide apart and back together, over and over, like a happy shuffle.',
+    frames: [-8, -4, 0, 4, 0, -4].map(d => ({ paws: { l: { dx: d }, r: { dx: -d } } })) },
+  knead: { name: 'Kneading', what: 'It presses one paw forward, then the other, the way a contented dog or cat kneads a blanket.',
+    frames: ['l', 'l', '', 'r', 'r', ''].map(s => ({ paws: s ? { [s]: { s: 1.28, dy: 3 }, [s === 'l' ? 'r' : 'l']: { s: .88, dy: -2 } } : {} })) },
+  paddle: { name: 'Paddling (chosen)', what: 'It lifts one paw and then the other, as if asking for more.',
+    frames: ['l', 'l', '', 'r', 'r', ''].map(s => ({ paws: s ? { [s]: s === 'l' ? PAW_L : PAW_R } : {} })) },
+};
+
+// the poorly dog lies still: fewer poses, and a pat gets a small smile instead of a wag
+const LIE_POSES = { base: {}, joy: { mouth: 'w' }, wide: { eye: 'wide', mouth: 'o', earsUp: true }, sniff: { earsUp: true },
+  sniff_in: { earsUp: true, nose: { dy: -2, sx: 1.22, sy: .68, wrinkle: true } },
+  paw_l: { mouth: 'w', paws: { l: { dy: -8 } } }, paw_r: { mouth: 'w', paws: { r: { dy: -8 } } } };
+
+// ---- walk mode: the things it finds ----
+// Each find is drawn in a 40 x 40 box centred on (0, 0). tier 0 turns up in any air,
+// tier 1 needs good air (60 and up), tier 2 only the cleanest (80 and up).
+const FINDS = {
+  pebble: { name: 'Pebble', tier: 0, draw: () => `<path d="M-14,6 C-17,-4 -6,-11 4,-10 C13,-9 18,-1 14,7 C11,13 -11,13 -14,6Z" fill="#AEB6BF"/><path d="M-8,-2 q5,-5 12,-4" fill="none" stroke="#fff" stroke-width="2.4" opacity=".8"/>` },
+  stick: { name: 'Stick', tier: 0, draw: () => `<g transform="rotate(-28)"><path d="M3,-2 l7,-9" fill="none" stroke-width="7.5"/><rect x="-17" y="-3.5" width="34" height="7.5" rx="3.7" fill="#A8743F"/><path d="M3,-2 l7,-9" fill="none" stroke="#A8743F" stroke-width="3.2"/><path d="M-11,0 h9 M4,1 h7" fill="none" stroke="#7E5429" stroke-width="1.6"/></g>` },
+  leaf: { name: 'Leaf', tier: 0, draw: () => `<path d="M-13,12 C-15,-6 0,-15 14,-14 C15,0 6,14 -13,12Z" fill="#6DBF5B"/><path d="M-16,15 L8,-9 M-4,3 v-8 M-4,3 h8 M3,-4 v-6 M3,-4 h6" fill="none" stroke-width="1.8"/>` },
+  acorn: { name: 'Acorn', tier: 0, draw: () => `<path d="M-9,-2 C-9,11 -3,15 0,17 C3,15 9,11 9,-2Z" fill="#D9A04A"/><path d="M0,-10 q1,-5 5,-6" fill="none"/><path d="M-11.5,-1 C-12,-12 12,-12 11.5,-1Z" fill="#8A5A2B"/><path d="M-4,3 q-1,5 1,8" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>` },
+  daisy: { name: 'Daisy', tier: 1, draw: () => [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="0" cy="-10.5" rx="4.4" ry="6.6" fill="#fff" transform="rotate(${a})"/>`).join('') + `<circle r="5.6" fill="#FFC93C"/>` },
+  feather: { name: 'Feather', tier: 1, draw: () => `<path d="M-11,13 C-16,-2 -4,-16 11,-16 C13,-4 4,10 -11,13Z" fill="#7FC4E8"/><path d="M-16,18 L7,-11 M-6,6 l-5,-3 M0,-1 l-6,-3 M-3,8 l6,0" fill="none" stroke-width="1.8"/>` },
+  pinecone: { name: 'Pine cone', tier: 1, draw: () => `<path d="M0,-16 C10,-13 14,2 9,10 C6,16 -6,16 -9,10 C-14,2 -10,-13 0,-16Z" fill="#A8743F"/><path d="M-7,-7 q3.5,4 7,0 q3.5,4 7,0 M-9,0 q3,4 6,0 q3,4 6,0 q3,4 6,0 M-7,7 q3.5,4 7,0 q3.5,4 7,0" fill="none" stroke-width="1.8"/>` },
+  conker: { name: 'Conker', tier: 1, draw: () => `<circle r="13.5" fill="#8B3F1E"/><ellipse cx="0" cy="-7.5" rx="8" ry="4.5" fill="#E2C39A" stroke-width="1.6"/><path d="M-8,3 q2,6 8,7" fill="none" stroke="#fff" stroke-width="2.4" opacity=".55"/>` },
+  butterfly: { name: 'Butterfly', tier: 2, draw: () => [1, -1].map(s => `<g transform="scale(${s} 1)"><path d="M1,-2 C7,-17 20,-15 18,-4 C17,3 7,3 1,-2Z" fill="#F2884B"/><path d="M1,0 C9,2 16,6 12,12 C8,16 2,10 1,2Z" fill="#F7C04A"/><circle cx="12" cy="-7" r="2.4" fill="#fff" stroke="none"/></g>`).join('') + `<ellipse rx="2.4" ry="8" fill="${INK}"/><path d="M-1,-8 q-3,-6 -6,-6 M1,-8 q3,-6 6,-6" fill="none" stroke-width="1.6"/>` },
+  clover: { name: 'Four-leaf clover', tier: 2, draw: () => `<path d="M0,2 q5,9 9,15" fill="none" stroke="#3E9A4B" stroke-width="3"/>` + [0, 90, 180, 270].map(a => `<path transform="rotate(${a})" d="M0,-1 C-11,-6 -9,-17 0,-12 C9,-17 11,-6 0,-1Z" fill="#55B85F"/>`).join('') },
+  shell: { name: 'Shiny shell', tier: 2, draw: () => `<path d="M0,14 L-16,-2 C-16,-15 16,-15 16,-2Z" fill="#F7B7C5"/><path d="M0,13 L-10,-9 M0,13 L-4,-12 M0,13 L4,-12 M0,13 L10,-9" fill="none" stroke-width="1.6"/><rect x="-5" y="12" width="10" height="4.5" rx="2" fill="#F7B7C5"/>` + star(11, -11, 5, '#fff') },
+  ladybird: { name: 'Ladybird', tier: 2, draw: () => `<circle cx="0" cy="-9" r="6.5" fill="${INK}"/><circle cy="2" r="13" fill="#E8453C"/><path d="M0,-11 V15" fill="none" stroke-width="2"/><g fill="${INK}" stroke="none"><circle cx="-6" cy="-2" r="2.6"/><circle cx="6" cy="-2" r="2.6"/><circle cx="-5.5" cy="7" r="2.3"/><circle cx="5.5" cy="7" r="2.3"/></g><path d="M-3,-14 q-3,-4 -6,-4 M3,-14 q3,-4 6,-4" fill="none" stroke-width="1.6"/>` },
+};
+const TIERS = ['Any air', 'Good air', 'Cleanest air'];
+const SIL = `<filter id="sil" x="-20%" y="-20%" width="140%" height="140%"><feColorMatrix values="0 0 0 0 .62  0 0 0 0 .55  0 0 0 0 .46  0 0 0 .38 0"/></filter>`;
+function find(key, x, y, s = 1, ghost = false) {
+  return `<g transform="translate(${x} ${y}) scale(${s})" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"${ghost ? ' filter="url(#sil)"' : ''}>${FINDS[key].draw()}</g>`;
+}
+const FONT = 'font-family="Montserrat, system-ui, sans-serif" font-weight="600"';
+const BANDS = [[80, '#00C853'], [60, '#8DD600'], [40, '#FFD600'], [20, '#FF8C00'], [0, '#FF1A1A']];
+const bandColour = (score) => BANDS.find(([min]) => score >= min)[1];
+
+// on-screen bits the device draws itself, mocked here
+const roundBtn = (cx, cy, icon, fill = '#F28C28') => `<circle cx="${cx}" cy="${cy}" r="19" fill="${fill}" stroke="#fff" stroke-width="2.5"/><g transform="translate(${cx} ${cy})" fill="#fff">${icon}</g>`;
+const PAW_ICON = `<ellipse cx="0" cy="4.5" rx="7" ry="5.6"/><circle cx="-8" cy="-2.5" r="3"/><circle cx="-3" cy="-7.5" r="3.1"/><circle cx="3" cy="-7.5" r="3.1"/><circle cx="8" cy="-2.5" r="3"/>`;
+const HOME_ICON = `<path d="M-10,0 L0,-10 L10,0 V9.5 H3 V3 H-3 V9.5 H-10Z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+const SHELF_ICON = `<g fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><rect x="-9" y="-9" width="18" height="18" rx="2.5"/><path d="M0,-9 V9 M-9,0 H9"/></g>`;
+const sniffBtn = () => `<rect x="8" y="206" width="84" height="28" rx="14" fill="#F28C28"/><ellipse cx="25" cy="220" rx="7" ry="5" fill="${INK}"/><text x="38" y="225.5" ${FONT} font-size="14" fill="#fff">Sniff</text>`;
+const chartBtn = () => `<rect x="236" y="208" width="30" height="24" rx="8" fill="#fff" opacity=".82"/><rect x="242" y="220" width="5" height="7" rx="1" fill="#55AA00"/><rect x="249" y="214" width="5" height="13" rx="1" fill="#00AA00"/><rect x="256" y="217" width="5" height="10" rx="1" fill="#AAAA00"/>`;
+const foundCount = (n) => `<rect x="222" y="206" width="46" height="26" rx="13" fill="#fff" opacity=".88"/>${find('leaf', 237, 219, .5)}<text x="258" y="224.5" ${FONT} font-size="14" text-anchor="middle" fill="${UI}">${n}</text>`;
+const say = (text) => { const w = Math.min(304, text.length * 8.3 + 28), x = (320 - w) / 2;
+  return `<path d="M150,206 L170,206 L160,195Z" fill="#fff"/><rect x="${x}" y="204" width="${w}" height="30" rx="12" fill="#fff"/><text x="160" y="224" ${FONT} font-size="14" text-anchor="middle" fill="${UI}">${text}</text>`; };
+function lead(m, o) {      // from the ring on its collar, sagging away to whoever is holding it
+  const y = 152 + (m.headDy || 0) - (o.lift != null ? o.lift : (m.lift || 0));
+  const d = `M199,${y} Q262,${y + 52} 324,${y - 12}`;
+  return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#E8546A" stroke-width="4" stroke-linecap="round"/><circle cx="199" cy="${y}" r="4" fill="${TAG}" stroke="${INK}" stroke-width="2"/>`;
+}
+// the walk's flip-book: a well dog trots a step a frame, an unwell one plods at half the pace
+function trot(key, i) {
+  const well = key === 'happy' || key === 'thriving';
+  return Object.assign({ sit: true }, POSES['trot_' + [0, 1, 2, 1][well ? i % 4 : (i >> 1) % 4]](key));
+}
+const findFor = (key) => ({ thriving: 'butterfly', happy: 'daisy', sleepy: 'leaf', panting: 'pebble', yucky: 'pebble' })[key];
+const badge = (key, s) => `<g transform="translate(54 108) scale(${s})"><circle r="31" fill="#fff" stroke="${INK}" stroke-width="3"/>${find(key, 0, 0, 1.25)}</g>` +
+  (s >= 1 ? star(20, 78, 7, '#FFD34D') + star(92, 82, 5.5, '#FFD34D') + star(88, 140, 5, '#fff') : '');
+
+// The screens of a walk. Each returns one frame's SVG for tick i of a 24-frame loop.
+const WALK_LOOP = 24;
+const WALKS = {
+  ready: { name: 'Ready to go', what: 'The main screen gains two round buttons: a paw on the left to start a walk, and its shelf of finds on the right.',
+    frame: (k, i) => pom(k, { over: roundBtn(27, 178, PAW_ICON) + sniffBtn() + roundBtn(293, 178, SHELF_ICON, '#8A6A4A') + chartBtn() }) },
+  setoff: { name: 'Setting off', what: 'The child taps the paw. It jumps up, its lead clips on, and off they go.',
+    frame: (k, i) => {
+      const m = MOODS[k], well = k === 'happy' || k === 'thriving';
+      if (i < 5) return pom(k, { over: roundBtn(27, 178, PAW_ICON, i > 1 ? '#C96A12' : '#F28C28') + sniffBtn() + roundBtn(293, 178, SHELF_ICON, '#8A6A4A') + chartBtn() });
+      if (i < 13) { const o = Object.assign({ sit: true }, hop(k, i % 2 === 1));
+        return pom(k, Object.assign(o, { over: lead(m, o) + say('Walkies!') })); }
+      const o = trot(k, i); return pom(k, Object.assign(o, { over: lead(m, o) + roundBtn(27, 178, HOME_ICON) + sniffBtn() + foundCount(0) }));
+    } },
+  trot: { name: 'Trotting along', what: 'While the child walks, it trots: its body bobs and its front paws step. When the air is poor it plods instead.',
+    frame: (k, i) => { const o = trot(k, i); return pom(k, Object.assign(o, { over: lead(MOODS[k], o) + roundBtn(27, 178, HOME_ICON) + sniffBtn() + foundCount(2) })); } },
+  stopped: { name: 'Standing still', what: 'When the child stops, it sits and looks about. Five minutes of this and it takes itself home.',
+    frame: (k, i) => { const o = { sit: true, look: i >= 4 && i < 10 ? -4 : i >= 14 && i < 20 ? 4 : 0 }; if (o.look && MOODS[k].eye === 'smile') o.eye = 'open';
+      return pom(k, Object.assign(o, { over: lead(MOODS[k], o) + roundBtn(27, 178, HOME_ICON) + sniffBtn() + foundCount(2) })); } },
+  found: { name: 'A find!', what: 'Every few minutes it sniffs. If they have moved on since the last sniff, it finds something, and better air means better finds.',
+    frame: (k, i) => {
+      const m = MOODS[k], what = findFor(k), poor = k === 'panting' || k === 'yucky', well = k === 'happy' || k === 'thriving';
+      if (i < 6) { const o = { sit: true, eye: 'open', mouth: 'w', earsUp: true, dy: -5, nose: (i % 6 === 0 || i % 6 === 2) ? SCRUNCH : { sx: 1.05 } };
+        return pom(k, Object.assign(o, { over: lead(m, o) + roundBtn(27, 178, HOME_ICON) })); }
+      const o = { sit: true, eye: poor ? undefined : 'joy', earsUp: !poor, tail: well ? (i % 2 ? 12 : -14) : 0 };
+      const words = poor ? (i < 15 ? 'A pebble!' : 'Smelly here. Let\'s move on!') : 'A ' + FINDS[what].name.toLowerCase() + '!';
+      return pom(k, Object.assign(o, { over: lead(m, o) + badge(what, [.35, .8, 1.12][i - 6] || 1) + say(words) }));
+    } },
+  done: { name: 'Walk done', what: 'Back home, it shows what the walk came to. A tap opens the shelf.',
+    frame: (k, i) => {
+      const got = { thriving: [['butterfly', 1], ['daisy', 2], ['leaf', 1]], happy: [['daisy', 2], ['stick', 1], ['acorn', 1]], sleepy: [['leaf', 2], ['pebble', 1]], panting: [['pebble', 2], ['stick', 1]], yucky: [['pebble', 2]] }[k];
+      const best = { thriving: 94, happy: 76, sleepy: 58, panting: 41, yucky: 22 }[k], m = MOODS[k], c = bandColour(best);
+      const row = (y, label, value) => `<text x="34" y="${y}" ${FONT} font-size="14" fill="#62574F">${label}</text><text x="286" y="${y}" ${FONT} font-size="15" text-anchor="end" fill="${UI}">${value}</text>`;
+      return `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Walk summary"><rect width="320" height="240" fill="${m.sky}"/><path d="M0,202 Q160,190 320,202 V240 H0Z" fill="${m.ground}"/>
+        <rect x="16" y="12" width="288" height="200" rx="16" fill="#fff"/><text x="34" y="42" ${FONT} font-size="19" fill="${UI}">Walk done!</text>
+        <g fill="#E8973F" transform="translate(272 34) scale(.9)">${PAW_ICON}</g>
+        ${row(70, 'Time', '14 minutes')}${row(94, 'Paw steps', '620')}
+        <text x="34" y="118" ${FONT} font-size="14" fill="#62574F">Best air</text><rect x="240" y="102" width="46" height="22" rx="11" fill="${c}"/><text x="263" y="118" ${FONT} font-size="14" text-anchor="middle" fill="${UI}">${best}</text>
+        <path d="M34,132 H286" stroke="#E6DDD0" stroke-width="2"/><text x="34" y="154" ${FONT} font-size="14" fill="#62574F">I found</text>
+        ${got.map(([f, n], j) => find(f, 56 + j * 78, 182, 1) + `<text x="${80 + j * 78}" y="188" ${FONT} font-size="15" fill="${UI}">×${n}</text>`).join('')}
+        <text x="160" y="231" ${FONT} font-size="12.5" text-anchor="middle" fill="${UI}" opacity=".75">Tap to see my shelf</text></svg>`;
+    } },
+  shelf: { name: 'Its shelf', what: 'One compartment per find, with a count. The ones it has not found yet are faint outlines. New finds pop in after a walk.',
+    frame: (k, i) => {
+      const have = { pebble: 9, stick: 4, leaf: 6, acorn: 2, daisy: 3, feather: 1, conker: 1, butterfly: k === 'thriving' ? 1 : 0 };
+      const fresh = findFor(k), pop = [.4, .85, 1.2, 1.05][i] || 1;
+      const cells = Object.keys(FINDS).map((f, j) => {
+        const x = 11 + (j % 4) * 76, y = 38 + Math.floor(j / 4) * 66, n = have[f] || 0;
+        return `<rect x="${x}" y="${y}" width="70" height="60" rx="9" fill="${f === fresh && i < 8 ? '#FFF1B8' : '#FFF8EA'}" stroke="#DCC8A6" stroke-width="2"/>` +
+          find(f, x + 35, y + 29, n ? (f === fresh ? 1.12 * pop : 1.12) : 1.12, !n) +
+          (n > 1 ? `<text x="${x + 63}" y="${y + 53}" ${FONT} font-size="13" text-anchor="end" fill="${UI}" stroke="#FFF8EA" stroke-width="3" paint-order="stroke">${n}</text>` : '');
+      }).join('');
+      const total = Object.values(have).filter(Boolean).length;
+      return `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AirPet's shelf of finds"><defs>${SIL}</defs><rect width="320" height="240" fill="#EAD9BC"/>
+        <text x="12" y="25" ${FONT} font-size="16" fill="${UI}">AirPet's finds</text><text x="308" y="25" ${FONT} font-size="14" text-anchor="end" fill="#62574F">${total} of 12</text>${cells}</svg>`;
+    } },
+};
+
+// ---- the StickS3: a pocket AirPet for a backpack ----
+// 135 x 240, portrait, no touch: a front button under the screen, a side button on the right,
+// and the IMU (a tap on the case is a pat, rocking it makes it paddle). Same dog, cropped.
+const ST_FRAME_MS = 110;
+const stText = (x, y, t, size, fill = UI, anchor = 'start') => `<text x="${x}" y="${y}" ${FONT} font-size="${size}" fill="${fill}" text-anchor="${anchor}">${t}</text>`;
+function wrapWords(text, n) {        // greedy, so a prefix wraps the same way as the whole: words can appear one at a time
+  const out = []; let line = '';
+  for (const w of text.split(' ')) { const next = line ? line + ' ' + w : w; if (next.length > n && line) { out.push(line); line = w; } else line = next; }
+  if (line) out.push(line);
+  return out;
+}
+const stSvg = (inner, label) => `<svg viewBox="0 0 135 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}"><defs>${SIL}</defs>${inner}</svg>`;
+// its mood and the score on a strip in the band's colour: from behind a backpack the colour does the work
+// its mood on the strip as an emoji, not a word: the words ("Thriving") crowded the pills beside them (16 Oct 2026).
+// Noto Color Emoji (OFL), so the device can carry the same pictures, about 22 px each
+const ST_EMOJI = { thriving: '🤩', happy: '😊', sleepy: '😴', panting: '🥵', yucky: '🤢' };
+// on a white disc like the score's pill: bare, the yellow faces were lost on the yellow and orange strips
+const stEmoji = (x, y, k) => `<circle cx="${x + 12}" cy="15" r="11" fill="#fff"/><text x="${x + 12}" y="15" text-anchor="middle" dominant-baseline="central" font-family="'Noto Color Emoji', sans-serif" font-size="15">${ST_EMOJI[k]}</text>`;
+// its battery, as drawn on the strip: green, amber under half, red under a fifth, a bolt on USB
+const stBarBattery = (x, y, level, usb, ink) => {
+  const colour = level > 50 ? '#00A650' : level > 20 ? '#E8A200' : '#E0362C', fw = Math.max(2, Math.round(14 * Math.max(0, Math.min(100, level)) / 100));
+  return `<rect x="${x}" y="${y}" width="18" height="10" rx="2.5" fill="${ink}"/><rect x="${x + 18}" y="${y + 3}" width="2" height="4" fill="${ink}"/><rect x="${x + 1.5}" y="${y + 1.5}" width="15" height="7" rx="1.5" fill="${ink === '#fff' ? '#2B3640' : '#fff'}"/><rect x="${x + 2}" y="${y + 2}" width="${fw}" height="6" fill="${colour}"/>` +
+    (usb ? `<path d="M${x + 11},${y - 1} l-5,6 h4 l-3,5 l5,-6 h-4Z" fill="${ink}" stroke="${ink === '#fff' ? '#2B3640' : '#fff'}" stroke-width=".8"/>` : '');
+};
+// the strip: its emoji on a white disc, its battery in a white pill, and the score in a white pill with
+// a house or a paw print. Chosen 1 Nov 2026 over bars with no pills (band colour, dark, or white
+// with a coloured score): they looked worse. Before that the battery was a pill under the strip.
+const stTop = (score, where, k, level, usb) => `<rect width="135" height="30" fill="${bandColour(score)}"/>${stEmoji(3, 23, k)}<rect x="31" y="4" width="30" height="22" rx="11" fill="#fff"/>${stBarBattery(36, 10, level, usb, INK)}<rect x="65" y="4" width="66" height="22" rx="11" fill="#fff"/>${where}${stText(112, 20.5, score, 15, UI, 'middle')}`;
+// the hint sits just above the front button, and swaps between what a press and a hold do
+const stHint = (t) => `<rect x="6" y="214" width="123" height="22" rx="11" fill="#fff" opacity=".92"/><circle cx="16" cy="225" r="5" fill="#F28C28"/>${stText(25, 229.5, t, 12, UI)}`;
+const swap = (tick, a, b) => (b && Math.floor(tick / 27) % 2) ? b : a;     // about three seconds each
+const stSideTab = () => `<path d="M135,112 l-6,8 l6,8Z" fill="#fff" opacity=".85"/>`;     // beside the side button
+function stDog(k, o, y0 = 30, y1 = 214) {        // it stands just clear of the hint, on its own ground
+  const lie = MOODS[k].pose === 'lie' && !o.sit;
+  const box = lie ? [34, -127, 262, 357] : [74, 2, 172, 234.4];   // as tools/render_sprites.sh stick crops them
+  const svg = pom(k, Object.assign({}, o, { ui: false, box })).replace(/ width="\d+" height="\d+"/, '');
+  return `<rect y="${y1 - 8}" width="135" height="${248 - y1}" fill="${MOODS[k].ground}"/>` + svg.replace("<svg ", `<svg x="0" y="${y0}" width="135" height="${y1 - y0}" preserveAspectRatio="xMidYMax meet" `);
+}
+const stHearts = (t) => [[22, 128, 7], [113, 112, 6], [28, 92, 6]].map(([x, y, s], j) => {
+  const u = (t / 12 + j * .33) % 1, op = u < .2 ? u / .2 : u > .7 ? (1 - u) / .3 : 1;
+  return `<g opacity="${op.toFixed(2)}" transform="translate(0 ${(-30 * u).toFixed(1)})">${heart(x, y, s, '#F0627C')}</g>`;
+}).join('');
+function stSay(text) {
+  const lines = wrapWords(text, 13), h = lines.length * 18 + 12, y = 234 - h;
+  return `<path d="M60,${y + 1} l7.5,-9 l7.5,9Z" fill="#fff"/><rect x="6" y="${y}" width="123" height="${h}" rx="12" fill="#fff"/>` +
+    lines.map((l, j) => stText(67.5, y + 19 + j * 18, l, 15, UI, 'middle')).join('');
+}
+function stVerdict(score) {        // reactions.sniff_verdict's words and poses
+  if (score >= 80) return ['Ooh, lovely fresh air!', 'joy'];
+  if (score >= 60) return ['Mmm, smells good here.', 'joy'];
+  if (score >= 40) return ['Hmm. A bit stuffy.', 'look_l'];
+  if (score >= 20) return ['Achoo! Whiffy here.', 'closed'];
+  return ["Cough! Let's find a park.", 'closed'];
+}
+// its bag of remembered sniffs: a small satchel
+const stBagIcon = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-6,-4 Q0,-12 6,-4" fill="none" stroke="#7A5230" stroke-width="2.2"/><rect x="-9" y="-5" width="18" height="13" rx="3.5" fill="#B9844F" stroke="${INK}" stroke-width="1.6"/><path d="M-9,-1 H9" stroke="${INK}" stroke-width="1.4"/><circle cy="1.5" r="1.8" fill="#FFD34D" stroke="${INK}" stroke-width="1"/></g>`;
+// where it is: a house at home, a paw print out and about
+const stHomeIcon = (x, y) => `<path d="M${x - 7},${y} L${x},${y - 7} L${x + 7},${y} V${y + 7} H${x - 7}Z" fill="#E8A87C" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><rect x="${x - 2}" y="${y + 2}" width="4" height="5" fill="${INK}"/>`;
+const stPawIcon = (x, y) => `<g fill="${INK}"><ellipse cx="${x}" cy="${y + 3}" rx="4.5" ry="3.6"/><circle cx="${x - 5}" cy="${y - 2}" r="1.9"/><circle cx="${x - 1.7}" cy="${y - 5.5}" r="1.9"/><circle cx="${x + 1.7}" cy="${y - 5.5}" r="1.9"/><circle cx="${x + 5}" cy="${y - 2}" r="1.9"/></g>`;
+const stWhere = (out, x = 88) => out ? stPawIcon(x, 15.5) : stHomeIcon(x, 14);
+// its face, mid-whatever it's doing: a = { kind, t, ... } or null; tick drives blinks, trotting and
+// the hint; s = { out, moving, bag, ready, battery, usb }: out and about, being walked, sniffs in it
+// bag, ready to unpack, its battery level (0-100) and whether it's on USB power
+function stFace(k, a, tick, s = {}) {
+  const m = MOODS[k], lie = m.pose === 'lie', out = !!s.out;
+  let o = out && s.moving ? Object.assign({}, trot(k, tick)) : (tick % 40 === 0 ? { eye: 'closed' } : {});
+  const turns = [s.ready && !out ? 'Press: our trip' : 'Press: sniff', 'Side: menu'];     // home with news: a press shows the trip
+  let over = '', hint = turns[Math.floor(tick / 27) % turns.length];     // three seconds each, as on the device
+  if (a) switch (a.kind) {
+    case 'sniff': o = Object.assign(out ? { sit: true } : {}, SNIFF_BASE, SNIFFS.wrinkle.frames[a.t % 6]); hint = 'Sniffing...'; break;
+    case 'verdict': { const [words, pose] = stVerdict(m.score); o = Object.assign({}, POSES[pose]); over = stSay(words); hint = ''; break; }
+    case 'remember': o = { eye: 'wide', mouth: 'o', earsUp: true }; over = stSay("Ooh! I'll remember this one."); hint = ''; break;
+    case 'say': o = {}; over = stSay(a.words); hint = ''; break;
+    case 'setoff': o = Object.assign({ sit: true }, hop(k, a.t % 2 === 1)); over = stSay('Out we go!'); hint = ''; break;
+    case 'back': o = { eye: 'joy', earsUp: true }; over = stSay('What an outing!'); hint = ''; break;
+    case 'find': {
+      const what = a.find || findFor(k), sc = [.35, .8, 1.12][a.t] || 1, poor = m.score < 40;
+      o = { sit: true, eye: poor ? undefined : 'joy', earsUp: !poor };
+      over = `<g transform="translate(67.5 100) scale(${sc})"><circle r="32" fill="#fff" stroke="${INK}" stroke-width="3"/>${find(what, 0, 0, 1.3)}</g>` +
+        (sc >= 1 ? star(26, 66, 6, '#FFD34D') + star(110, 72, 5, '#FFD34D') : '') +
+        stSay(poor && a.t > 14 ? "Smelly here. Let's move on!" : 'A ' + FINDS[what].name.toLowerCase() + '!');
+      hint = ''; break;
+    }
+    case 'pat': o = lie ? { mouth: 'w' } : { eye: 'joy', earsUp: true, tail: m.wag ? (a.t % 2 ? 12 : -14) : 0 }; over = stHearts(a.t); break;
+    // the new animations (7 Nov 2026), as on the device
+    case 'tilt': o = lie ? {} : Object.assign({}, POSES[['tilt_l', 'base', 'tilt_r', 'base'][Math.floor(a.t / 4) % 4]]); over = stSay('Say something!'); hint = ''; break;
+    case 'zoom': o = Object.assign({}, POSES[['zoom_l', 'zoom_up', 'zoom_r', 'zoom_up'][Math.floor(a.t / 2) % 4]]); over = stSay(stVerdict(m.score)[0]); hint = ''; break;
+    case 'shake': o = lie ? {} : Object.assign({}, POSES[a.t % 2 ? 'shake_l' : 'shake_r']); over = stSay(stVerdict(m.score)[0]); hint = ''; break;
+    case 'bow': o = lie ? {} : Object.assign({}, POSES[Math.floor(a.t / 2) % 2 ? 'bow_up' : 'bow_dn']); over = stSay('Walkies!'); hint = ''; break;
+    case 'tricks': {
+      const seq = [['Head tilt', 'tilt_l', 'tilt_r', 16, 4], ['Zoomies!', 'zoom_l', 'zoom_r', 16, 2], ['Play bow', 'bow_up', 'bow_dn', 12, 2], ['Belly rub', 'belly_l', 'belly_r', 16, 4], ['Shake it off', 'shake_l', 'shake_r', 10, 1]];
+      let t = a.t, i = 0; while (i < seq.length - 1 && t >= seq[i][3]) { t -= seq[i][3]; i++; }
+      const [name, p1, p2, , every] = seq[i];
+      const pose = name === 'Zoomies!' ? ['zoom_l', 'zoom_up', 'zoom_r', 'zoom_up'][Math.floor(t / 2) % 4]
+        : name === 'Head tilt' ? ['tilt_l', 'base', 'tilt_r', 'base'][Math.floor(t / 4) % 4] : Math.floor(t / every) % 2 ? p2 : p1;
+      o = Object.assign(lie ? { sit: true } : {}, POSES[pose]); over = stSay(name); hint = ''; break;   // the poorly dog sits up to show them
+    }
+    case 'belly': o = lie ? { mouth: 'w' } : Object.assign({}, POSES[Math.floor(a.t / 4) % 2 ? 'belly_l' : 'belly_r']); over = stHearts(a.t); break;
+    case 'paddle':
+      o = Object.assign(lie ? { mouth: 'w' } : { eye: 'joy', earsUp: true }, PETS.paddle.frames[a.t % 6]);
+      if (m.wag && !lie) o.tail = a.t % 2 ? 12 : -14;
+      over = stHearts(a.t); break;
+  }
+  if (out) { o.sit = true; o.over = lead(m, o); }
+  // the bag: how many sniffs it's carrying; picked out in orange once it's ready to unpack
+  const pill = (out || s.bag) ? `<rect x="6" y="36" width="46" height="22" rx="11" fill="#fff" opacity=".92"${s.ready ? ' stroke="#F28C28" stroke-width="2"' : ''}/>${stBagIcon(20, 47, .9)}${stText(40, 52, s.bag || 0, 13, UI, 'middle')}` +
+    (s.ready ? star(51, 37, 5, '#FFD34D') : '') : '';
+  const top = stTop(m.score, stWhere(out, 78), k, s.battery == null ? 72 : s.battery, !!s.usb) + pill;
+  return stSvg(`<rect width="135" height="240" fill="${m.sky}"/>${stDog(k, o)}${top}${over}${hint ? stHint(hint) : ''}${stSideTab()}`,
+    `AirPet, ${m.label.toLowerCase()}`);
+}
+// the shelf, one find at a time: the front button turns through them, holding it pops one out
+const ST_HAVE = { pebble: 9, stick: 4, leaf: 6, acorn: 2, daisy: 3, feather: 1, conker: 1 };
+const ST_TIER = ['Any air will do', 'Needs good air', 'Cleanest air only'];
+const stDots = (n, cur, on, y) => Array.from({ length: n }, (_, j) => {
+  const x = 67.5 + (j - (n - 1) / 2) * 9.5;
+  return j === cur ? `<circle cx="${x}" cy="${y}" r="3.6" fill="${UI}"/>` : `<circle cx="${x}" cy="${y}" r="2.6" fill="${on(j) ? '#8A6A4A' : 'none'}" stroke="#8A6A4A" stroke-width="1.2"/>`;
+}).join('');
+function stShelf(idx, popT, tick, have = ST_HAVE) {
+  const keys = Object.keys(FINDS), key = keys[idx], n = have[key] || 0, f = FINDS[key];
+  const popping = popT >= 0 && n, pop = popping ? ([1.25, 1.45, 1.3, 1.15, 1.05][popT] || 1) : 1, shiver = popT >= 0 && !n ? ([3, -3, 3, -3, 2, -2][popT] || 0) : 0;
+  const sparkle = popping && popT < 9 ? [[24, 52], [112, 60], [30, 140], [106, 132], [67, 42]].map(([x, y], j) => star(x, y - popT * 2, 4 + ((popT + j) % 3) * 2, j % 2 ? '#FFD34D' : '#fff')).join('') : '';
+  const found = keys.filter(x => have[x]).length;
+  return stSvg(`<rect width="135" height="240" fill="#EAD9BC"/>${stText(8, 21, 'My finds', 15)}${stText(128, 21, found + ' of 12', 12, '#62574F', 'end')}
+    <rect x="10" y="32" width="115" height="118" rx="12" fill="${popping ? '#FFF1B8' : '#FFF8EA'}" stroke="#DCC8A6" stroke-width="2"/>${find(key, 67.5 + shiver, 91, 2.3 * pop, !n)}${sparkle}
+    ${stText(67.5, 172, n ? f.name : '? ? ?', 16, UI, 'middle')}${stText(67.5, 191, n ? (n > 1 ? n + ' found' : 'Found once') : ST_TIER[f.tier], 12, '#62574F', 'middle')}
+    ${stDots(12, idx, j => have[keys[j]], 204)}${stHint(swap(tick, idx === 11 ? 'Press: back' : 'Press: next', n ? 'Hold: pop!' : ''))}${stSideTab()}`, 'My finds');
+}
+// the air facts (facts.py: key, title, its pages), and the book that lists them one at a time
+const ST_FACTS = [
+  ['particles', 'Tiny particles', ['Air pollution is tiny particles and gases floating in the air.', 'Even the biggest of these particles are 30 times thinner than one of your hairs!']],
+  ['unseen', "Can't see it", ['Air can look clean and still be dirty. The tiniest particles are too small to see.', "That's why I sniff. My nose tells us what our eyes can't!"]],
+  ['changing', 'It changes', ['Air changes from place to place, sometimes in just a few steps.', 'Wind and rain help too. They blow and wash dirty air away.']],
+  ['traffic', 'Traffic', ['In towns, lots of dirty air comes from traffic: fumes from engines...', '...and dust from tyres and brakes wearing down. Even electric cars make that dust.']],
+  ['fires', 'Cosy fires', ['Wood fires and stoves feel cosy, but their smoke is full of tiny particles.', "About a fifth of the UK's particle pollution comes from fires at home."]],
+  ['indoors', 'Indoors too', ['Air indoors can get stuffy too. Cooking makes lots of tiny particles.', 'Opening a window or switching on the cooker fan lets them out.']],
+  ['lungs', 'Growing lungs', ['Your lungs are still growing, and you breathe faster than grown-ups do.', 'So clean air like this is extra good for you!']],
+  ['coughs', 'Coughs', ['Dirty air can tickle your throat and make you cough.', 'For people with asthma it can make breathing harder. Clean air helps everyone.']],
+  ['stronger', 'Stronger lungs', ['Good news! When children breathe cleaner air, their lungs grow stronger.', "London cleaned up its traffic, and children's lungs there grew faster."]],
+  ['quiet', 'The quiet way', ['On quiet back streets you breathe about a third less traffic pollution than on busy roads.', 'Shall we take the quiet way?']],
+  ['kerb', 'The kerb trick', ["Here's a trick: walk on the side of the pavement furthest from the cars.", 'A little further away is a little bit cleaner.']],
+  ['legs', 'Legs beat cars', ['Walking, scooting and cycling make no fumes at all. Go us!', 'And the air inside a car is often dirtier than out here on the pavement.']],
+];
+const ST_HEARD = ['particles', 'unseen', 'changing', 'indoors', 'lungs'];
+function stBook(idx, tick, heard = new Set(ST_HEARD)) {
+  const [key, title] = ST_FACTS[idx], h = heard.has(key), lines = h ? wrapWords(title, 12) : ['? ? ?'], y0 = 100 - (lines.length - 1) * 11;
+  return stSvg(`<rect width="135" height="240" fill="#F3E3C3"/>${stText(8, 21, 'Air facts', 15)}${stText(128, 21, heard.size + ' of 12', 12, '#62574F', 'end')}
+    <rect x="10" y="32" width="115" height="140" rx="12" fill="#FFFBF2" stroke="#DCC8A6" stroke-width="2"/>${stText(20, 54, idx + 1, 13, '#B85E14')}
+    ${lines.map((l, j) => stText(67.5, y0 + j * 22, l, 18, h ? UI : '#B3A58F', 'middle')).join('')}
+    ${stText(67.5, 158, h ? 'Read' : 'Not read yet', 12, '#62574F', 'middle')}
+    ${stDots(12, idx, j => heard.has(ST_FACTS[j][0]), 192)}${stHint(swap(tick, idx === 11 ? 'Press: back' : 'Press: next', h ? 'Hold: read it' : ''))}${stSideTab()}`, 'The book of air facts');
+}
+// a fact told a word at a time (every third frame, as TOUR_WORD_MS does), each page held two seconds
+const stPageFrames = (p) => p.split(' ').length * 3 + 18;
+const stFactFrames = (fact) => fact[2].reduce((n, p) => n + stPageFrames(p), 0);
+function stFact(fact, t) {
+  const [, title, pages] = fact; let left = t, page = 0;
+  while (page < pages.length - 1 && left >= stPageFrames(pages[page])) { left -= stPageFrames(pages[page]); page++; }
+  const words = pages[page].split(' '), lines = wrapWords(words.slice(0, Math.min(words.length, Math.floor(left / 3) + 1)).join(' '), 14);
+  return stSvg(`<rect width="135" height="240" fill="#FFF6E2"/>${stText(8, 21, title, 14, '#B85E14')}${pages.length > 1 ? stText(128, 21, (page + 1) + '/' + pages.length, 12, '#62574F', 'end') : ''}${lines.map((l, j) => stText(8, 48 + j * 19, l, 15, UI)).join('')}
+    ${stHint(page + 1 < pages.length ? 'Press: next' : 'Press: back')}${stSideTab()}`, 'An air fact');
+}
+// today only, in two-hour bars; the week and the month stay on the CoreS3
+function stToday(k) {
+  const m = MOODS[k], now = 6, vals = [2, 3, 5, 9, 12, 4, 0].map(d => Math.max(4, Math.min(100, m.score + d)));
+  const bars = Array.from({ length: 12 }, (_, j) => {
+    const x = 9 + j * 10;
+    if (j > now) return `<rect x="${x}" y="168" width="7.5" height="4" rx="2" fill="#E2DED6"/>`;
+    const v = vals[j], h = v * 1.2;
+    return `<rect x="${x}" y="${172 - h}" width="7.5" height="${h}" rx="3" fill="${bandColour(v)}"${j === now ? ` stroke="${UI}" stroke-width="1.5"` : ''}/>`;
+  }).join('');
+  const best = Math.max(...vals), at = vals.indexOf(best) * 2, when = at === 0 ? 'midnight' : at < 12 ? at + 'am' : at === 12 ? 'noon' : (at - 12) + 'pm';
+  return stSvg(`<rect width="135" height="240" fill="#FBF8F2"/>${stText(8, 21, 'Today', 15)}<rect x="93" y="4" width="38" height="22" rx="11" fill="${bandColour(m.score)}"/>${stText(112, 20.5, m.score, 15, UI, 'middle')}
+    <path d="M8,172.5 H127" stroke="#D8D2C6" stroke-width="1"/>${bars}
+    ${[[3, '6am'], [6, '12'], [9, '6pm']].map(([j, l]) => `<rect x="${8 + j * 10}" y="173" width="1" height="4" fill="#62574F"/>` + stText(8 + j * 10, 189, l, 12, '#62574F', 'middle')).join('')}
+    ${stText(8, 205, 'Best: ' + best + ' at ' + when, 12)}${stHint('Press: back')}${stSideTab()}`, "Today's air");
+}
+function stDetails(tick, sound = false) {
+  const rows = [['Battery', '81%, on battery'], ['Wi-Fi', 'Home, -61 dBm'], ['Air', '71, 4 min ago'], ['Next check', 'in 2 h 56 min'], ['Credits', '912 of 1,000 left'], ['Software', 'dc07cab, 15 Oct']];
+  return stSvg(`<rect width="135" height="240" fill="#F4F8FD"/>${stText(8, 21, 'AirPet', 15)}${rows.map(([l, v], j) => stText(8, 44 + j * 28, l, 11, '#62574F') + stText(8, 58 + j * 28, v, 12.5)).join('')}
+    ${stHint(swap(tick, 'Press: back', 'Hold: set up'))}${stSideTab()}`, 'Details');
+}
+// the setup QR carries a long link (its networks too), so it's dense: 57 modules in 114 px is two pixels a module
+let stQRCache = '';
+function stQR(x, y, size, n = 57) {
+  let seed = 7, s = `<rect x="${x - 4}" y="${y - 4}" width="${size + 8}" height="${size + 8}" fill="#fff"/>`;
+  const c = size / n, corner = (i, j) => (i < 8 && j < 8) || (i < 8 && j >= n - 8) || (i >= n - 8 && j < 8);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    let on;
+    if (corner(i, j)) { const a = i >= n - 8 ? i - (n - 7) : i, b = j >= n - 8 ? j - (n - 7) : j;
+      on = a >= 0 && b >= 0 && a <= 6 && b <= 6 && (a === 0 || a === 6 || b === 0 || b === 6 || (a >= 2 && a <= 4 && b >= 2 && b <= 4)); }
+    else { seed = (seed * 1103515245 + 12345) & 0x7fffffff; on = (seed >> 8) % 7 < 3; }
+    if (on) s += `<rect x="${(x + j * c).toFixed(2)}" y="${(y + i * c).toFixed(2)}" width="${c.toFixed(2)}" height="${c.toFixed(2)}"/>`;
+  }
+  return s;
+}
+function stSetup() {
+  // as on the device: under the QR the words take turns (scan me, or its Wi-Fi, http://airtrack and a pairing code)
+  return stQRCache || (stQRCache = stSvg(`<rect width="135" height="240" fill="#fff"/>${stText(8, 23, 'Set me up', 17)}<g fill="#000">${stQR(8, 29, 119)}</g>
+    ${stText(8, 169, 'Scan me with', 14)}${stText(8, 186, "your phone's", 14)}${stText(8, 203, 'camera.', 14)}${stSideTab()}`, 'Set up: scan me'));
+}
+// unpacking: the story of an outing, a page a sniff. b = { time (minutes since midnight), score, find }
+const stClock = (min) => { const h = Math.floor(min / 60) % 24, mm = String(min % 60).padStart(2, '0'); return (h % 12 || 12) + ':' + mm + (h < 12 ? 'am' : 'pm'); };
+const stAirWords = (s) => s >= 80 ? 'Lovely fresh air' : s >= 60 ? 'Fresh air' : s >= 40 ? 'A bit stuffy' : s >= 20 ? 'Whiffy air' : 'Smoggy air';
+// the menu (6 Nov 2026): the side button opens it and steps down it, the front button picks,
+// and the side button goes back to its face from anything it opened
+const ST_MENU = ['sound', 'walk', 'copycat', 'bag', 'shelf', 'book', 'today', 'tricks', 'details', 'back'];
+function stMenu(at, tick, sound, bagLen, k) {
+  const names = { sound: 'Sound: ' + (sound ? 'on' : 'off'), walk: st.out ? 'Home time' : 'Walkies', copycat: 'Copycat', tricks: 'Tricks', bag: 'Bag' + (bagLen ? ' (' + bagLen + ')' : ''), shelf: 'Finds', book: 'Facts', today: 'Today', details: 'Details', back: 'Back' };
+  const top = Math.max(0, Math.min(at - 8, ST_MENU.length - 9));     // nine rows; it scrolls with the chosen one
+  const rows = ST_MENU.slice(top, top + 9).map((key, jj) => { const j = top + jj, y = 34 + jj * 19;
+    return (j === at ? `<rect x="10" y="${y - 1}" width="115" height="18" rx="9" fill="#F28C28"/>` : '') + stText(20, y + 13, names[key], 14, j === at ? '#fff' : UI); }).join('');
+  return stSvg(`<rect width="135" height="240" fill="${MOODS[k].sky}"/><rect x="6" y="8" width="123" height="200" rx="12" fill="#fff"/>${stText(18, 29, 'Menu', 16)}${rows}
+    ${top > 0 ? '<path d="M110,24 h8 l-4,-5Z" fill="#62574F"/>' : ''}${top + 9 < ST_MENU.length ? '<path d="M110,203 h8 l-4,4Z" fill="#62574F"/>' : ''}
+    ${stHint(swap(tick, 'Side: next', 'Front: choose'))}${stSideTab()}`, 'Menu');
+}
+function stOuting(bag, k) {      // our trip, one page: the sniffs along the way, when, the best and worst moments, and its finds
+  const m = MOODS[k], finds = [...new Set(bag.filter(b => b.find).map(b => b.find))];
+  const best = bag.reduce((a, b) => b.score > a.score ? b : a), worst = bag.reduce((a, b) => b.score < a.score ? b : a);
+  const w = Math.min(14, 99 / bag.length), dots = bag.map((b, j) => `<rect x="${18 + j * w}" y="58" width="${w - 3}" height="14" rx="4" fill="${bandColour(b.score)}"/>`).join('');
+  const moment = (y, word, b) => `${stText(18, y + 13, word + ' ' + stClock(b.time).replace(/:\d\d/, ''), 12, UI)}<rect x="92" y="${y - 3}" width="26" height="18" rx="9" fill="${bandColour(b.score)}"/>${stText(105, y + 10.5, b.score, 12, UI, 'middle')}`;
+  return stSvg(`<rect width="135" height="240" fill="${m.sky}"/><rect x="6" y="8" width="123" height="198" rx="12" fill="#fff"/>${stText(18, 31, 'Our trip', 16)}
+    ${stText(18, 51, bag.length + ' sniffs', 12, '#62574F')}${dots}
+    ${stText(18, 89, stClock(bag[0].time), 12, '#62574F')}${stText(117, 89, stClock(bag[bag.length - 1].time), 12, '#62574F', 'end')}
+    ${moment(96, 'Best', best)}${worst.score !== best.score ? moment(117, 'Worst', worst) : ''}
+    <path d="M18,139 H117" stroke="#E6DDD0" stroke-width="2"/>${stText(18, 156, finds.length ? 'I found' : 'Nothing new this time', 12, '#62574F')}
+    ${finds.slice(0, 3).map((f, j) => find(f, 33 + j * 35, 182, .8)).join('')}${stHint("Press: today's air")}${stSideTab()}`, 'Our trip');
+}
+
+// ---- page ----
+const hero = document.getElementById('hero'), caption = document.getElementById('caption');
+if (!hero) throw new Error('no page');   // loaded by the sprite renderer: generator only
+let mood = 'thriving', timer = null;
+const params = location.hash.slice(1);
+if (MOODS[params]) mood = params;
+
+function show(o = {}) { hero.innerHTML = pom(mood, o); caption.textContent = MOODS[mood].caption; }
+function setMood(k) {
+  mood = k; clearTimeout(timer); show();
+  document.querySelectorAll('.mood').forEach(b => b.setAttribute('aria-pressed', b.dataset.mood === k));
+}
+document.getElementById('moods').innerHTML = Object.entries(MOODS).map(([k, m]) =>
+  `<button class="mood" id="mood-${k}" data-mood="${k}" aria-pressed="${k === mood}"><span class="chip" style="background:${m.sky}"></span><span class="name">${m.label}</span><span class="range">${m.range}</span></button>`).join('');
+document.getElementById('moods').addEventListener('click', e => { const b = e.target.closest('.mood'); if (b) setMood(b.dataset.mood); });
+const ACTS = {
+  pat: () => MOODS[mood].pose === 'lie' ? { hearts: true, mouth: 'w' } : { eye: 'joy', hearts: true, wag: true, fast: true },
+  peek: () => ({ eye: 'wide', mouth: 'o' }),
+  look: () => ({ look: -4, eye: MOODS[mood].eye === 'smile' ? 'smile' : undefined }),
+  boot: () => ({ note: 'Polishing my nose...' }),
+};
+document.querySelector('.acts').addEventListener('click', e => {
+  const b = e.target.closest('.act'); if (!b) return;
+  clearTimeout(timer); show(ACTS[b.dataset.act]()); timer = setTimeout(() => show(), b.dataset.act === 'pat' ? 2500 : 1900);
+});
+document.getElementById('strip').innerHTML = Object.entries(MOODS).map(([k, m]) =>
+  `<div class="true"><div class="screen">${pom(k)}</div><b>${m.label}</b><span>air ${m.range}</span></div>`).join('');
+setInterval(() => { hero.classList.add('blink'); setTimeout(() => hero.classList.remove('blink'), 150); }, 4300);
+
+// ---- sniffing prototypes: flip pre-drawn frames at the device's pace ----
+const sniffBox = document.getElementById('sniffs');
+let sniffMood = 'happy', sniffFrames = {}, sniffTick = 0, sniffPaused = false;
+function buildSniffs() {
+  sniffBox.innerHTML = Object.entries(SNIFFS).map(([k, v]) =>
+    `<div class="sniff"><div class="screen" id="sniff-${k}"></div><b>${v.name}</b><span>${v.what}</span></div>`).join('');
+  sniffFrames = {};
+  for (const [k, v] of Object.entries(SNIFFS))
+    sniffFrames[k] = v.frames.map(f => pom(sniffMood, Object.assign({}, SNIFF_BASE, f, { dy: f.dy != null ? f.dy : SNIFF_BASE.dy })));
+  drawSniffs();
+}
+function drawSniffs() {
+  for (const k of Object.keys(SNIFFS)) {
+    const el = document.getElementById('sniff-' + k), frames = sniffFrames[k];
+    if (el) el.innerHTML = frames[sniffTick % frames.length];
+  }
+}
+document.querySelector('[data-sniffpause]').parentElement.addEventListener('click', e => {
+  const b = e.target.closest('.act'); if (!b) return;
+  if (b.dataset.sniffmood) { sniffMood = b.dataset.sniffmood; buildSniffs(); }
+  if (b.dataset.sniffpause) { sniffPaused = !sniffPaused; b.textContent = sniffPaused ? 'Play' : 'Pause'; }
+});
+buildSniffs();
+
+// ---- walk mode screens ----
+const walkBox = document.getElementById('walks');
+let walkMood = 'happy', walkFrames = {}, walkTick = 0, walkPaused = false;
+function buildWalks() {
+  walkBox.innerHTML = Object.entries(WALKS).map(([k, v]) =>
+    `<div class="sniff"><div class="screen" id="walk-${k}"></div><b>${v.name}</b><span>${v.what}</span></div>`).join('');
+  walkFrames = {};
+  for (const [k, v] of Object.entries(WALKS)) { walkFrames[k] = []; for (let i = 0; i < WALK_LOOP; i++) walkFrames[k].push(v.frame(walkMood, i)); }
+  drawWalks();
+}
+function drawWalks() {
+  for (const k of Object.keys(WALKS)) { const el = document.getElementById('walk-' + k); if (el) el.innerHTML = walkFrames[k][walkTick % WALK_LOOP]; }
+}
+document.getElementById('walk-acts').addEventListener('click', e => {
+  const b = e.target.closest('.act'); if (!b) return;
+  if (b.dataset.walkmood) { walkMood = b.dataset.walkmood; buildWalks(); }
+  if (b.dataset.walkpause) { walkPaused = !walkPaused; b.textContent = walkPaused ? 'Play' : 'Pause'; }
+});
+buildWalks();
+document.getElementById('finds').innerHTML = Object.entries(FINDS).map(([k, f]) =>
+  `<div class="find"><svg viewBox="-24 -24 48 48" role="img" aria-label="${f.name}">${find(k, 0, 0, 1)}</svg><b>${f.name}</b><span>${TIERS[f.tier]}</span></div>`).join('');
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setInterval(() => { if (!walkPaused) { walkTick++; drawWalks(); } }, 120);
+
+// ---- petting prototypes ----
+const petBox = document.getElementById('pets'), PET_LOOP = 12;      // every loop above divides 12
+let petMood = 'happy', petFrames = {}, petTick = 0, petPaused = false;
+function buildPets() {
+  const m = MOODS[petMood], lie = m.pose === 'lie', well = petMood === 'happy' || petMood === 'thriving';
+  petBox.innerHTML = Object.entries(PETS).map(([k, v]) =>
+    `<div class="sniff"><div class="screen" id="pet-${k}"></div><b>${v.name}</b><span>${v.what}</span></div>`).join('');
+  petFrames = {};
+  for (const [k, v] of Object.entries(PETS)) {
+    petFrames[k] = [];
+    for (let i = 0; i < PET_LOOP; i++) {
+      const base = lie ? { mouth: 'w' } : { eye: 'joy', earsUp: true };
+      if (well) base.tail = i % 2 ? 12 : -14;               // it only wags when it's well, as on the device
+      petFrames[k].push(pom(petMood, Object.assign(base, v.frames[i % v.frames.length], { hearts: i / PET_LOOP })));
+    }
+  }
+  drawPets();
+}
+function drawPets() {
+  for (const k of Object.keys(PETS)) {
+    const el = document.getElementById('pet-' + k);
+    if (el) el.innerHTML = petFrames[k][petTick % PET_LOOP];
+  }
+}
+document.getElementById('pet-acts').addEventListener('click', e => {
+  const b = e.target.closest('.act'); if (!b) return;
+  if (b.dataset.petmood) { petMood = b.dataset.petmood; buildPets(); }
+  if (b.dataset.petpause) { petPaused = !petPaused; b.textContent = petPaused ? 'Play' : 'Pause'; }
+});
+buildPets();
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setInterval(() => { if (!petPaused) { petTick++; drawPets(); } }, 120);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  setInterval(() => { if (!sniffPaused) { sniffTick++; drawSniffs(); } }, 110);
+
+// ---- the StickS3, wired up: two buttons, its body, outings, its bag, and a screen that goes off ----
+// Times are shortened so it can be tried: three minutes of being carried to set off by itself is a few seconds here,
+// two minutes of stillness to end an outing is about five seconds, and a few minutes between it
+// own sniffs is about eight.
+const ST_NAMES = { face: 'its face', shelf: 'its finds', book: 'its air facts', today: "today's air", details: 'the details, for grown-ups (hold the front button there to set it up)' };
+const ST_LEN = { tricks: 70, tilt: 24, zoom: 16, shake: 8, bow: 10, belly: 30, sniff: 22, verdict: 36, setoff: 12, find: 30, pat: 22, paddle: 30, pop: 10, remember: 26, say: 30, back: 24 };
+const ST_BUSY = ['tricks', 'tilt', 'zoom', 'shake', 'bow', 'sniff', 'verdict', 'setoff', 'find', 'remember', 'say', 'back'];
+const ST_OFF_AFTER = Math.round(20000 / ST_FRAME_MS);
+const ST_SET_OFF = 60, ST_STOP = 46, ST_WALKIES_STOP = 230, ST_OWN_SNIFF = 70, ST_MAX_SNIFFS = 40;   // set-off is the backstop now: walkies starts from the menu
+const ST_SPREAD = [8, -12, 4, -22, 10, 0, -6, 14, -3, 6];     // made-up air along the way, around the mood's score
+const st = { mood: 'happy', screen: 'face', anim: null, online: false, moving: false, out: false, moveFor: 0, stillFor: 0,
+  sinceSniff: 0, moved: false, outSniffs: 0, bag: [], ready: false, unpack: 0, afterUnpack: false, minute: 8 * 60 + 2,
+  shelf: 4, book: 0, menu: 0, sniffs: 0, facts: 0, idle: 0, off: false, tick: 1, sound: false,
+  heard: new Set(ST_HEARD), have: Object.assign({}, ST_HAVE) };
+const stEl = document.getElementById('stick-screen'), stSaid = document.getElementById('stick-said');
+const stTell = (t) => { stSaid.textContent = t; };
+const stState = () => ({ out: st.out, moving: st.moving, bag: st.bag.length, ready: st.ready });
+function stFrame() {
+  const a = st.anim;
+  if (st.off) return stSvg('<rect width="135" height="240" fill="#000"/>', 'Screen off');
+  if (a && a.kind === 'fact') return stFact(ST_FACTS[a.fact], a.t);
+  switch (st.screen) {
+    case 'shelf': return stShelf(st.shelf, a && a.kind === 'pop' ? a.t : -1, st.tick, st.have);
+    case 'book': return stBook(st.book, st.tick, st.heard);
+    case 'today': return stToday(st.mood);
+    case 'details': return stDetails(st.tick, st.sound);
+    case 'menu': return stMenu(st.menu, st.tick, st.sound, st.bag.length, st.mood);
+    case 'setup': return stSetup();
+    case 'unpack': return stOuting(st.bag, st.mood);
+    default: return stFace(st.mood, a, st.tick, stState());
+  }
+}
+const stDraw = () => { stEl.innerHTML = stFrame(); };
+// a find for this air: better air widens the choice (walk.pick), the same each time for the prototype
+function stFindFor(score, i) {
+  const tier = score >= 80 ? 2 : score >= 60 ? 1 : 0, keys = Object.keys(FINDS).filter(k => FINDS[k].tier <= tier);
+  return keys[(i * 5 + score) % keys.length];
+}
+function stFactFrom(pick) {
+  const key = pick.find(x => !st.heard.has(x)) || pick[0];
+  return ST_FACTS.findIndex(f => f[0] === key);
+}
+const stFactFor = (score) => stFactFrom(score >= 60 ? ['lungs', 'stronger', 'legs', 'changing'] : ['particles', 'unseen', 'coughs', 'quiet', 'kerb']);
+function stTellFact(j, why) {      // facts are rationed: two a day here, as on the device (facts.PER_DAY)
+  if (st.facts >= 2) return false;
+  st.facts++; st.heard.add(ST_FACTS[j][0]); st.anim = { kind: 'fact', t: 0, fact: j }; stTell(why);
+  return true;
+}
+// home on Wi-Fi: its bag is scored in the background (the server works out the air at each sniff, then)
+const stNews = (opener) => opener + (st.bag.some(b => b.find) ? ' Press to see what I found!' : ' Press to see how it was!');
+function stScoreBag() {
+  if (!st.online || st.out) return;
+  const fresh = st.bag.filter(b => b.score == null);
+  if (!fresh.length) return;
+  for (const b of fresh) {
+    const i = st.bag.indexOf(b);
+    b.score = Math.max(5, Math.min(99, MOODS[st.mood].score + ST_SPREAD[i % ST_SPREAD.length]));
+    b.find = b.newPlace ? stFindFor(b.score, i) : null;
+  }
+  st.ready = true;
+  if (!st.off && st.screen === 'face' && !(st.anim && ST_BUSY.includes(st.anim.kind)) && !(st.anim && st.anim.kind === 'fact')) st.anim = { kind: 'say', t: 0, words: stNews("We're home!") };   // worked out while it's looked at
+  stTell('On Wi-Fi, still: its bag is scored in the background, each sniff goes in today\'s air, and the bag in the corner turns orange. Press the front button for the trip.');
+}
+function stSetOff(walkies = false) {
+  st.out = true; st.walkies = walkies; st.ungreeted = !walkies && st.off; st.outSniffs = 0; st.sinceSniff = 0; st.stillFor = 0; st.anim = { kind: walkies ? 'bow' : 'setoff', t: 0 };
+  stTell(walkies ? 'Walkies from the menu: it hops up and its lead goes on. It sniffs by itself every few minutes while you move. Home time is in the menu too.'
+    : 'Carried along for a long while (three minutes; a few seconds here) and walkies never started: it sets off by itself, so no sniffs are lost.');
+}
+function stHome() {
+  st.out = false; st.anim = { kind: 'back', t: 0 };
+  stTell('Still for a couple of minutes (a few seconds here): the outing is over.' + (st.bag.some(b => b.score == null) ? ' Its bag waits for home Wi-Fi.' : ''));
+}
+function stAfter(a) {            // what follows when an animation ends
+  if (a.kind === 'sniff') {
+    if (a.replay) return void (st.anim = { kind: 'verdict', t: 0 });
+    if (st.online) {
+      // online: the air here and now; out and about somewhere new, a find straight away
+      if (st.out && st.moved) {
+        const f = stFindFor(MOODS[st.mood].score, st.outSniffs); st.have[f] = (st.have[f] || 0) + 1;
+        st.anim = { kind: 'find', t: 0, find: f };
+      } else { const sc = MOODS[st.mood].score; st.anim = { kind: sc >= 80 ? 'zoom' : sc < 40 ? 'shake' : 'verdict', t: 0 }; }
+    } else {
+      // offline: it remembers it, and it goes in its bag to be worked out at home
+      st.bag.push({ time: st.minute, score: null, find: null, newPlace: st.moved });
+      st.ready = false; st.anim = { kind: 'remember', t: 0 };
+    }
+    st.moved = false;
+  } else if (a.kind === 'verdict' && ++st.sniffs % 2) {
+    stTellFact(stFactFor(MOODS[st.mood].score), 'Sometimes a fact follows, a word at a time. The front button turns the page, then goes back to its face.');
+  } else if (a.kind === 'zoom' || a.kind === 'shake') {
+    st.anim = { kind: 'verdict', t: 0 };       // the words stay a moment after
+  } else if (a.kind === 'bow') {
+    st.anim = { kind: 'setoff', t: 0 };        // then up it hops
+  } else if (a.kind === 'tilt') {
+    st.anim = { kind: 'say', t: 0, words: 'Squeak squeak!' };
+  } else if (a.kind === 'pat' && a.long) {
+    st.anim = { kind: 'belly', t: 0 };
+  } else if (a.kind === 'back') {
+    stScoreBag();
+  } else if (a.kind === 'fact' && st.afterUnpack) {
+    st.afterUnpack = false;
+  }
+}
+function stStep() {
+  st.tick++; st.idle++;
+  if (st.tick % 30 === 0) st.minute++;
+  const a = st.anim;
+  if (a) {
+    st.idle = 0; a.t++;
+    if (a.t >= (a.kind === 'fact' ? stFactFrames(ST_FACTS[a.fact]) : ST_LEN[a.kind])) { st.anim = null; stAfter(a); }
+  }
+  const busy = st.anim && st.anim.kind !== 'pat' && st.anim.kind !== 'paddle';
+  if (st.moving) {
+    st.idle = 0; st.stillFor = 0; st.moveFor++; st.moved = true;
+    if (!st.out && st.moveFor >= ST_SET_OFF && !busy) stSetOff();
+    else if (st.out && ++st.sinceSniff >= ST_OWN_SNIFF && st.outSniffs < ST_MAX_SNIFFS && !busy) {
+      st.sinceSniff = 0; st.outSniffs++; st.anim = { kind: 'sniff', t: 0 };
+      stTell('Out and about: every few minutes it sniffs by itself, 40 times at most.' + (st.online ? '' : ' Offline, each one goes in its bag.'));
+    }
+  } else {
+    st.moveFor = 0;
+    if (st.out && ++st.stillFor >= (st.walkies ? ST_WALKIES_STOP : ST_STOP) && !busy) stHome();
+  }
+  if (!st.off && !st.out && st.idle > ST_OFF_AFTER) { st.off = true; if (st.screen === 'menu' || st.screen === 'unpack') st.screen = 'face'; stTell('Twenty seconds untouched: the screen goes off. Press a button to wake it.'); }
+  stDraw();
+}
+// its words on waking, as on the device: the walk it started by itself, or now and then a word about the air
+const ST_REMARK = { thriving: 'Lovely clean air today!', happy: "The air's nice and fresh.", sleepy: "The air's a bit stuffy.", panting: 'Not great air. A park?', yucky: 'Poor air now. Somewhere green?' };
+function stWake(how) {
+  st.idle = 0; if (!st.off) return false; st.off = false;
+  if (!st.out && st.ready && st.screen === 'face') { st.anim = { kind: 'say', t: 0, words: stNews("We're home!") }; stTell(how + ' wakes it at home with a trip worked out: it says so, and a press shows it.'); }
+  else if (st.out && st.ungreeted && st.screen === 'face') { st.ungreeted = false; st.anim = { kind: 'say', t: 0, words: "We're out on a walk!" }; stTell(how + ' wakes it: it set off by itself while the screen was off, so it shows the walk.'); }
+  else if (st.screen === 'face' && (st.wakes = (st.wakes || 0) + 1) % 2 === 1) { st.anim = { kind: 'say', t: 0, words: ST_REMARK[st.mood] }; stTell(how + ' wakes it, and now and then it says something about the air from its last reading: no sniff, no credit. A few a day at most.'); }
+  else stTell(how + ' wakes it, just as it was.');
+  stDraw(); return true;
+}
+function stUnpackDone() {
+  // its finds go on the shelf, the bag is emptied, and now and then a fact about the outing
+  const found = st.bag.filter(b => b.find), worst = Math.min(...st.bag.map(b => b.score));
+  for (const b of found) st.have[b.find] = (st.have[b.find] || 0) + 1;
+  st.bag = []; st.ready = false;
+  st.screen = 'today'; st.fromTrip = true;     // the day's air, the trip in it; a press goes back to its face
+  const told = stTellFact(stFactFrom(worst < 60 ? ['traffic', 'kerb', 'quiet', 'coughs'] : ['legs', 'lungs', 'stronger']),
+    'After the trip: a fact about it (poor air somewhere: where it comes from and what to do; clean all the way: why that\'s good), then today\'s air.');
+  st.afterUnpack = told;
+  if (!told) stTell((found.length ? 'The finds go on its shelf. ' : '') + 'Today\'s air follows, with the trip\'s sniffs in it. A press goes back to its face.');
+}
+function stPress(btn, hold) {
+  if (stWake(btn === 'side' ? 'The side button' : 'The front button')) return;
+  if (st.anim && st.anim.kind === 'fact') {       // the front button turns the page, and after the last goes back; the side button stops it
+    const a = st.anim, pages = ST_FACTS[a.fact][2]; let page = 0, start = 0;
+    while (page < pages.length - 1 && a.t >= start + stPageFrames(pages[page])) { start += stPageFrames(pages[page]); page++; }
+    if (btn === 'front' && page + 1 < pages.length) { a.t = start + stPageFrames(pages[page]); stTell('Front button: the next page.'); }
+    else { st.anim = null; st.afterUnpack = false; stTell(btn === 'front' ? 'Front button on the last page: back to its face.' : 'Side button: it stops telling it.'); }
+    return stDraw();
+  }
+  if (btn === 'side' && st.screen === 'setup') { stTell('Setup ignores the side button: hold the front button to go back.'); return stDraw(); }
+  if (btn === 'side') {
+    st.anim = null;
+    if (hold) { st.screen = 'face'; stTell('Side button held: straight back to its face.'); }
+    else if (st.screen === 'menu') { st.menu = (st.menu + 1) % ST_MENU.length; stTell('Side button: down the menu. The front button picks.'); }
+    else if (st.screen === 'face') { st.screen = 'menu'; st.menu = 0; stTell('Side button: the menu, sound first, so it is quick to switch off in a classroom.' + (st.out ? ' The outing goes on meanwhile.' : '')); }
+    else { st.screen = 'menu'; stTell('Side button: back to the menu, where you were in it.'); }
+    return stDraw();
+  }
+  const keys = Object.keys(FINDS);
+  switch (st.screen) {
+    case 'menu': {
+      const item = ST_MENU[st.menu];
+      if (item === 'sound') { st.sound = !st.sound; stTell('Front on Sound: its sound goes ' + (st.sound ? 'on' : 'off') + '. The menu stays, so it can go straight back.'); }
+      else if (item === 'bag') {
+        if (st.ready) { st.screen = 'unpack'; st.unpack = 0; stTell('Front on Bag: the trip, on one page.'); }
+        else { st.screen = 'face'; st.anim = { kind: 'say', t: 0, words: st.bag.length ? "I'll unpack when we're home." : "Nothing in my bag yet. Let's go out!" }; stTell('Front on Bag: nothing to unpack yet.'); }
+      }
+      else if (item === 'copycat') { st.screen = 'face'; st.anim = st.sound ? { kind: 'tilt', t: 0 } : { kind: 'say', t: 0, words: 'Turn my sound on first!' }; stTell(st.sound ? 'Copycat: it says "Say something!", listens for a couple of seconds, then says it back in a squeaky puppy voice. The front button plays it again in a deep one. Nothing is kept.' : 'Copycat needs its sound on: it is first in the menu.'); }
+      else if (item === 'tricks') { st.screen = 'face'; st.anim = { kind: 'tricks', t: 0 }; stTell('Tricks: every animation in turn, named: head tilt, zoomies, play bow, belly rub, shake.'); }
+      else if (item === 'walk') { st.screen = 'face'; if (st.out) stHome(); else stSetOff(true); }
+      else if (item === 'back') { st.screen = 'face'; stTell('Front on Back: its face.'); }
+      else { st.screen = item; stTell('Front button: ' + ST_NAMES[item] + '. The side button comes back to the menu.'); }
+      break;
+    }
+    case 'face':
+      if (st.anim && st.anim.kind === 'tricks') {   // the front button skips to the next trick; after the last, done
+        const starts = [0, 16, 32, 44, 60], next = starts.find(f => f > st.anim.t);
+        if (next != null) { st.anim.t = next; stTell('Front button: the next trick.'); } else { st.anim = null; stTell('Front button on the last trick: done.'); }
+        break;
+      }
+      if (st.anim && ST_BUSY.includes(st.anim.kind)) { stTell('It finishes what it is doing first.'); break; }
+      if (hold) {
+        if (st.ready) { st.screen = 'unpack'; st.unpack = 0; stTell('Front button held: the trip, on one page.'); }
+        else if (st.bag.length) { st.anim = { kind: 'say', t: 0, words: "I'll unpack when we're home." }; stTell('Its bag waits for home Wi-Fi: only then can the air at each sniff be worked out.'); }
+        else { st.anim = { kind: 'say', t: 0, words: "Nothing in my bag yet. Let's go out!" }; stTell('Nothing to unpack: go out and about first.'); }
+      } else if (st.ready && !st.out) {
+        st.screen = 'unpack'; st.unpack = 0; stTell('Front button, home with news: the trip, on one page: the air at each sniff, when, the best and worst moments (the hour, as on the chart), and what it found.');
+      } else {
+        const again = st.sniffReady && st.tick < st.sniffReady && st.online;
+        st.anim = { kind: 'sniff', t: 0, replay: again };
+        if (!again && st.online) st.sniffReady = st.tick + Math.round(20000 / ST_FRAME_MS);
+        stTell(st.online ? 'Front button: it sniffs the air right here, then says what it is like.' : 'Front button, offline: it sniffs and remembers it, to unpack at home. The same out and about or not.');
+      }
+      break;
+    case 'unpack':
+      stUnpackDone();
+      break;
+    case 'shelf':
+      if (hold) { st.anim = { kind: 'pop', t: 0 }; stTell(st.have[keys[st.shelf]] ? 'Held: the find pops out in a burst of sparkles, with the jingle.' : 'Held: not found yet, so its outline shivers.'); }
+      else if (st.shelf === 11) { st.shelf = 0; st.anim = null; st.screen = 'menu'; stTell('Front button on the last find: back to the menu.'); }
+      else { st.shelf++; st.anim = null; stTell('Front button: the next find. The dots underneath show which it has.'); }
+      break;
+    case 'book':
+      if (hold && st.heard.has(ST_FACTS[st.book][0])) { st.anim = { kind: 'fact', t: 0, fact: st.book }; stTell('Held: it tells that fact again.'); }
+      else if (st.book === 11) { st.book = 0; st.screen = 'menu'; stTell('Front button on the last fact: back to the menu.'); }
+      else { st.book++; stTell('Front button: the next fact. The ones it has not told yet stay hidden.'); }
+      break;
+    case 'details':
+      if (hold) { st.screen = 'setup'; stTell('Front held on the details: setup. Scan the code with the phone camera and the AirTrack app does the rest. Hold again to go back.'); }
+      else { st.screen = 'menu'; stTell('Front button on the details: back to the menu. Sound is in the menu now.'); }
+      break;
+    case 'setup':
+      if (hold) { st.screen = 'face'; stTell('Back to it.'); }
+      break;
+    case 'today':
+      if (st.fromTrip) { st.fromTrip = false; st.screen = 'face'; stTell('Front button after the trip: back to its face.'); break; }
+      // falls through
+    default: st.screen = 'menu'; stTell('Back to the menu.');
+  }
+  if (st.screen !== 'today') st.fromTrip = false;
+  stDraw();
+}
+function stBody(what) {
+  if (what === 'walk') {
+    st.moving = !st.moving;
+    document.querySelector('[data-st="walk"]').setAttribute('aria-pressed', st.moving);
+    document.querySelector('[data-st="walk"]').textContent = st.moving ? 'Stop walking' : 'Walk with it';
+    if (st.off) { st.off = false; }
+    return stTell(st.moving ? (st.out ? 'Walking.' : 'Walking: walkies from the menu, or keep going and it sets off by itself.') : 'Stopped: stay still a while and the outing ends (longer for a walkies).');
+  }
+  if (what === 'wifi') {
+    st.online = !st.online;
+    document.querySelector('[data-st="wifi"]').setAttribute('aria-pressed', st.online);
+    document.querySelector('[data-st="wifi"]').textContent = st.online ? 'Wi-Fi: on' : 'Wi-Fi: off';
+    stTell(st.online ? 'Wi-Fi on: sniffs are answered straight away.' : 'Wi-Fi off, as on a school run: sniffs go in its bag.');
+    stScoreBag(); return stDraw();
+  }
+  st.idle = 0;
+  if (st.off) return stTell('The screen is off: only a button wakes it (a lift missed too often).');
+  if (st.out) return stTell('Out and about, being jiggled is just walking: no cuddles or paddling.');
+  if (st.screen !== 'face' || (st.anim && ST_BUSY.includes(st.anim.kind))) return stTell('Cuddles and rocking only work on its face, when it is not busy.');
+  if (what === 'tap' && st.anim && (st.anim.kind === 'pat' || st.anim.kind === 'belly')) {
+    if (st.anim.kind === 'pat') st.anim.long = true;
+    else st.anim.t = 0;
+    stTell('Still cuddling (five seconds on the device): paws up for a belly rub.'); return stDraw();
+  }
+  st.anim = { kind: what === 'tap' ? 'pat' : 'paddle', t: 0 };
+  stTell(what === 'tap' ? 'Held calmly in a hand for a couple of seconds: a cuddle. Eyes shut, hearts, a slow wag. Cuddle again while it lasts for a belly rub.' : 'Rocked gently, it paddles, lifting one paw and then the other.');
+  stDraw();
+}
+function stHoldable(el, btn) {           // a click is a press; keeping it down for 0.7 s is a hold, which fires as soon as it counts
+  let timer = null, held = false;
+  const down = (e) => { e.preventDefault(); if (timer) return; el.classList.add('down'); held = false; timer = setTimeout(() => { held = true; stPress(btn, true); }, 700); };
+  const up = () => { if (!timer) return; clearTimeout(timer); timer = null; el.classList.remove('down'); if (!held) stPress(btn, false); };
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } el.classList.remove('down'); };
+  el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointerleave', cancel); el.addEventListener('pointercancel', cancel);
+  el.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); });
+  el.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+stHoldable(document.getElementById('stick-front'), 'front');
+stHoldable(document.getElementById('stick-side'), 'side');
+document.getElementById('st-moods').innerHTML = Object.entries(MOODS).map(([k, m]) =>
+  `<button class="act" data-stmood="${k}" aria-pressed="${k === st.mood}">${m.label}, ${m.score}</button>`).join('');
+document.getElementById('st-moods').addEventListener('click', e => {
+  const b = e.target.closest('[data-stmood]'); if (!b) return;
+  st.mood = b.dataset.stmood; st.idle = 0; st.off = false; stDraw();
+  document.querySelectorAll('[data-stmood]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+document.getElementById('st-acts').addEventListener('click', e => {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  const what = b.dataset.st;
+  if (what === 'front' || what === 'fronthold') stPress('front', what === 'fronthold');
+  else if (what === 'side' || what === 'sidehold') stPress('side', what === 'sidehold');
+  else stBody(what);
+});
+const ST_BAG = [{ time: 8 * 60 + 4, score: 81, find: 'butterfly' }, { time: 8 * 60 + 9, score: 47, find: 'stick' }, { time: 8 * 60 + 12, score: 52, find: null }];
+const ST_SHOTS = [
+  ['Its face', 'Mood, battery and score on a strip in the band colour, to read from behind a backpack.', () => stFace('happy', null, 1)],
+  ['Charging', 'On USB a bolt crosses the battery. Nearly flat, it turns red.', () => stFace('happy', null, 1, { battery: 15, usb: true })],
+  ['Poorly', 'Lying down it comes out small. The strip still says it all.', () => stFace('yucky', null, 1)],
+  ['Sniffing', 'The wrinkly nose, the same frames as the CoreS3.', () => stFace('happy', { kind: 'sniff', t: 0 }, 1)],
+  ['What it smelt', 'Online, its verdict fills the bottom of the screen, two lines at most.', () => stFace('happy', { kind: 'verdict', t: 5 }, 1)],
+  ['Out and about', 'Set off by walking, not a button. The bag counts the sniffs it\'s carrying; the paw says it\'s out.', () => stFace('happy', null, 1, { out: true, moving: true, bag: 2 })],
+  ['Remembered', 'Offline, a sniff goes in its bag, to be worked out at home.', () => stFace('happy', { kind: 'remember', t: 5 }, 1, { out: true, bag: 3 })],
+  ['Home with news', 'Home on Wi-Fi: the bag turns orange, it says so when a button wakes it, and a press shows the trip.', () => stFace('happy', null, 1, { bag: 3, ready: true })],
+  ['Our trip', 'One page: a block a sniff in its air\'s colour, when, the best and worst moments, and the finds. A press goes on to today\'s air.', () => stOuting(ST_BAG, 'happy')],
+  ['A find, online', 'With Wi-Fi out and about, a find comes straight away.', () => stFace('thriving', { kind: 'find', t: 10, find: 'butterfly' }, 1, { out: true, bag: 0 })],
+  ['My finds', 'One at a time instead of the grid, with dots for the twelve.', () => stShelf(4, -1, 1)],
+  ['Not found yet', 'A shadow, and what air it needs.', () => stShelf(8, -1, 1)],
+  ['Air facts', 'Its book, one fact a page. Unread ones stay hidden.', () => stBook(0, 1)],
+  ['A fact, told', 'Word by word, which suits a small screen. One may follow an unpacking.', () => stFact(ST_FACTS[0], 60)],
+  ["Today's air", 'Two-hour bars. The week and month stay on the CoreS3.', () => stToday('happy')],
+  ['Details', 'For grown-ups, behind a held side button. A press turns its sound on or off.', () => stDetails(1)],
+  ['Setup', 'The QR has two pixels a square: tight, but scannable.', () => stSetup()],
+];
+document.getElementById('stick-gallery').innerHTML = ST_SHOTS.map(([name, what, draw]) =>
+  `<div class="shot"><div class="screen">${draw()}</div><b>${name}</b><span>${what}</span></div>`).join('');
+document.getElementById('stick-true').innerHTML = Object.keys(MOODS).map(k =>
+  `<div class="shot"><div class="screen">${stFace(k, null, 1)}</div><span>${MOODS[k].label}</span></div>`).join('') +
+  `<div class="shot"><div class="screen">${stFace('happy', null, 1, { out: true, moving: true, bag: 2 })}</div><span>Out and about</span></div>`;
+stDraw();
+setInterval(stStep, ST_FRAME_MS);
+show();
+</script>
