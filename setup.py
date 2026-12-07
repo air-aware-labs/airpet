@@ -120,6 +120,7 @@ class Portal:
     from the main loop; it never blocks for more than a few milliseconds."""
     def __init__(self, link, ssids=(), name="AirPet", scanner=None, known=()):
         self.link = link
+        self.servers = (link.api_base, link.pair_scheme)   # the stick's own, kept: _join points the link at what an attempt asked for
         self._join_shown = False     # the screen has had its tick to say "Joining..."
         self.ssids = list(ssids)      # networks it can see, for the form's list
         self.scanner = scanner        # looks again when the list is empty, or asked to
@@ -311,7 +312,7 @@ class Portal:
             if self.phase in ("joining", "redeeming"):
                 return "200 OK", self.wait_page()
             self.pending = {"networks": [{"ssid": self.draft["home"], "password": self.draft["home_pw"], "phone": False}],
-                            "api_base": self.link.api_base, "pair_scheme": self.link.pair_scheme}
+                            "api_base": self.servers[0], "pair_scheme": self.servers[1]}
             self.why, self.phase, self.finished_at = "", "joining", None
             return "200 OK", self.wait_page()
         if self.phase == "form":
@@ -391,7 +392,7 @@ class Portal:
                 return reply("400 Bad Request", {"error": "bad_code", "message": "The pairing code is six digits."})
             # the servers it is already on (config.py's API_BASE, else what setup saved, else the real
             # ones), not the app's "environment": a stick only knows the real servers by name
-            api_base, scheme = self.link.api_base, self.link.pair_scheme
+            api_base, scheme = self.servers
             self.pending = {"networks": networks, "code": code, "api_base": str(want.get("api_base") or api_base), "pair_scheme": str(want.get("pair_scheme") or scheme)}
             self.draft = {"home": networks[0]["ssid"], "phone": ""}
             self.by_app, self.why, self.fail_code, self.phase = True, "", None, "joining"

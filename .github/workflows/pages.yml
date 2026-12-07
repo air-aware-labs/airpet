@@ -32,11 +32,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if out=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>&1); then
+            echo "Latest release: $out"
             gh release download --repo "$GITHUB_REPOSITORY" --dir docs/firmware --pattern airpet-sticks3.bin --pattern manifest.json
             echo "found=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [[ "$out" == *"release not found"* ]]; then
             echo "::notice::No release yet, so the page is left as it is."
+          else
+            echo "$out"; exit 1
           fi
       - if: steps.image.outputs.found == 'true'
         uses: actions/configure-pages@v5

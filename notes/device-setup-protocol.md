@@ -71,7 +71,8 @@ Plain HTTP on the device's network, at its gateway address (usually `192.168.4.1
   minute and are single-use, so the app mints one just before this request.
 - `environment` names the app's servers. AirPet ignores it and stays on the servers it
   is set to (the real ones unless its `config.py` names others), so a code minted by
-  another environment's app fails as `bad_code`. A device may also accept `api_base` and
+  another environment's app fails as `code_expired`, which the app can't tell apart from a
+  stale code. A device may also accept `api_base` and
   `pair_scheme` outright.
 
 Replies `202 {"status": "joining"}`, or `400` with `{"error": "no_network" | "bad_code" |

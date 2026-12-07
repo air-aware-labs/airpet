@@ -230,7 +230,8 @@ or no network: `FAKE_AIR = True` in `config.py` walks through every band, and no
 saved.
 
 **A test server of your own:** set `API_BASE` and `PAIR_SCHEME` in `config.py`. Setup keeps
-the servers the stick is on, so that server's build of the AirTrack app can set it up.
+the servers the stick is on, so that server's build of the AirTrack app can set it up. Once set up, it stays on those
+servers; `just wipe-state` puts a stick back on the real ones.
 
 **Troubleshooting:** "could not enter raw repl" or no port usually means something else
 holds the port (M5Burner, a serial monitor): close it. Works under `just run` but blank

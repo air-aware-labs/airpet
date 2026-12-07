@@ -105,6 +105,14 @@ check(portal.phase == "done" and portal.result["token"] == "aapk_tst_app" and [n
 check(json.loads(get("/api/status")[1]) == {"status": "done", "name": "AirPet"}, "GET /api/status: done")
 check(portal.tick(1000) is True and portal.tick(1000 + 30000) is True, "... and it stays up for the app to read it")
 check(json.loads(api("/api/done", {})[1])["status"] == "done" and portal.tick(1000 + 31000) is False, "POST /api/done: the app has it, it can go")
+p3 = pulse.Pulse("https://test.example", "airtrack.test://")
+portal3 = setup.Portal(p3, ["Home"]); api3 = lambda path, data: portal3.respond("POST %s HTTP/1.1\r\n\r\n%s" % (path, json.dumps(data)))
+api3("/api/setup", {"networks": [{"ssid": "Home", "password": "pw"}], "code": "048213", "api_base": "https://other.example", "pair_scheme": "other://"})
+check(portal3.pending["api_base"] == "https://other.example" and portal3.pending["pair_scheme"] == "other://", "the app can name the servers outright")
+p3.api_base, p3.pair_scheme = "https://other.example", "other://"     # as _join leaves the link
+portal3.phase = "form"
+api3("/api/setup", {"networks": [{"ssid": "Home", "password": "pw"}], "code": "048213"})
+check(portal3.pending["api_base"] == "https://test.example" and portal3.pending["pair_scheme"] == "airtrack.test://", "... for that attempt only: the next is back on the stick's own servers")
 portal = setup.Portal(p, ["Home"]); api("/api/setup", {"networks": [{"ssid": "Home", "password": "pw"}], "code": "048213"})
 portal.finished_at = None
 check(portal.phase == "joining" and portal.tick(5000) is True, "a fresh setup: still going")
