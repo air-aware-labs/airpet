@@ -1,1 +1,43 @@
+# Personal, machine-local Claude settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+
+# This device's settings, including its SECRETS (the Wi-Fi password and connection token),
+# so it is never committed. Created by hand from config.py.template. It was called
+# secrets.py until Oct 2026; the old name stays ignored so a leftover can't be committed.
+/config.py
+/secrets.py
+
+# Python / editor noise
+__pycache__/
+*.pyc
 .DS_Store
+
+# uvx cache for mpremote (see justfile)
+.uv-cache/
+
+# Audition working files (the chosen sounds are committed, the shortlist is not)
+sounds/candidates/
+sounds/picks.tsv
+
+# Screens rendered off-device for checking (just preview)
+preview/
+
+# The battery log, fetched from the device (just power-report)
+power.log
+
+# The day log, fetched from the device (just day-report)
+day.log
+# The power test's result, fetched from the device (just power-test-report)
+power_probe.log
+
+# Where its sniffs were, fetched from the device (just sniff-map): places, keep out of git
+sniffs.log
+map/
+sniffs.html
+
+# UIFlow2, downloaded by just web-image
+.uiflow/
+
+# The installer image, built by just web-image; releases carry it, the page fetches the latest
+docs/firmware/

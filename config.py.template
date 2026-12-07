@@ -1,0 +1,53 @@
+# config.py — the settings for THIS AirPet: its Wi-Fi, how it connects, and its token.
+# Copy this file to config.py, fill it in, and deploy; `just deploy` copies it to the device.
+#
+# config.py is git-ignored and must stay that way: it holds two secrets, the Wi-Fi
+# password and the connection token. Never paste either anywhere else. (This file was
+# called secrets.py until October 2026.)
+
+# Which servers. Leave these out and it uses the real AirTrack servers. A server of your
+# own: its address, and the app's deep-link scheme for the pairing QR.
+# API_BASE = "https://api.example.com"
+# PAIR_SCHEME = "airtrack://"
+
+# How requests travel: "wifi", "cellular" (the SIM7080G modem on the blue Grove port; if
+# there is no modem or SIM it falls back to Wi-Fi), or "auto" (Wi-Fi when it's connected,
+# otherwise the modem). Wi-Fi is always used to scan,
+# because that is how it's located; this only chooses what carries the request.
+TRANSPORT = "wifi"
+APN = "iot.1nce.net"                     # your SIM provider's network name
+
+# Pretend air, for demos and for working with no network (a coworking space, a train).
+# True = each check returns the next of a built-in run of scores that walks through every
+# band, so each Sniff gives a different verdict. A number = always that score. A list =
+# your own run of scores. No Wi-Fi, modem, token or credits are used, nothing is saved to
+# its history or its remembered last reading, and the screen says "Dummy" under the score. Leave as None for real air.
+FAKE_AIR = None
+
+# StickS3: True = every outing ends with a made-up trip in its bag, a dozen sniffs over the
+# last hour, already scored, so coming home (the greeting, the trip page, today's chart)
+# can be tried without going out: Walkies, then Home time. Its scores go in its history.
+DEMO_TRIP = False
+
+# You don't need this file at all. With nothing set up it opens its own Wi-Fi network,
+# "AirPet", and a page on your phone asks for the Wi-Fi, the phone's hotspot and a
+# pairing code from the AirTrack app; it keeps the answers on its flash. This file is
+# for makers who'd rather type it: anything set here wins over what the page saved.
+
+# Wi-Fi networks it may join, in order of preference: ("name", "password"), or
+# ("name", "password", "phone") for a phone's hotspot, which it borrows on walks and
+# lets go of afterwards. Phones must offer 2.4 GHz ("Maximise Compatibility" on iPhone).
+WIFI_NETWORKS = [
+    # ("Home Wi-Fi", "password"),
+    # ("Sam's iPhone", "password", "phone"),
+]
+# (The older single network still works: WIFI_SSID / WIFI_PASSWORD.)
+
+# The connection token. Generate a pairing code in the AirTrack app (Settings →
+# Connections), redeem it with curl (see README.md, "Set it up"), paste the token here. Or
+# leave it and type the code into its setup page instead.
+TOKEN = None
+
+# Fallback location when the Wi-Fi scan can't be resolved (e.g. nothing in range).
+HOME_LAT = None
+HOME_LON = None

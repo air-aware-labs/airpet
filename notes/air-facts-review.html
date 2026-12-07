@@ -1,0 +1,181 @@
+<title>AirPet's Air Facts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: one column for reading and marking up. Each fact is a row: what it says on the
+   left (as the device's bubbles), the evidence on the right. Same sky ground as its design page. */
+:root {
+  --bg: #E7F3F8; --surface: #FFFFFF; --ink: #2B2320; --muted: #5C524B; --accent: #B85E14;
+  --line: #C3DAE4; --bubble: #FFFFFF; --bubble-ink: #1A2238; --quote: #F3F8FB;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13202B; --surface: #1C2C39; --ink: #F4ECE3; --muted: #A9B8C2; --accent: #F2A552;
+  --line: #2D4353; --bubble: #F4F7FA; --bubble-ink: #1A2238; --quote: #223545; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13202B; --surface: #1C2C39; --ink: #F4ECE3; --muted: #A9B8C2; --accent: #F2A552;
+  --line: #2D4353; --bubble: #F4F7FA; --bubble-ink: #1A2238; --quote: #223545; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); }
+.page { max-width: 60rem; margin: 0 auto; padding-inline: 1.25rem; padding-block: 2.5rem 4rem; display: flex; flex-direction: column; gap: 2.5rem; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); }
+h2 { font-size: 1.55rem; }
+h3 { font-size: 1.2rem; }
+p { margin: 0; max-width: 64ch; }
+header, section { display: flex; flex-direction: column; gap: .9rem; }
+.lede { font-size: 1.2rem; color: var(--muted); }
+ul { margin: 0; padding-left: 1.2rem; max-width: 66ch; display: flex; flex-direction: column; gap: .45rem; }
+a { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.facts { display: flex; flex-direction: column; gap: 1rem; }
+.fact { background: var(--surface); border-radius: 1rem; padding: 1.1rem 1.2rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1rem 1.75rem; }
+@media (max-width: 720px) { .fact { grid-template-columns: minmax(0, 1fr); } }
+.fact > div { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.num { font-family: var(--display); font-weight: 600; color: var(--accent); }
+.when { color: var(--muted); font-size: .98rem; }
+.bubbles { display: flex; flex-direction: column; gap: .5rem; }
+.bubble { background: var(--bubble); color: var(--bubble-ink); border: 2px solid var(--line); border-radius: 1rem; padding: .6rem .9rem; font-weight: 700; max-width: 22rem; }
+.evidence blockquote { margin: 0; background: var(--quote); border-radius: .6rem; padding: .6rem .8rem; font-size: .98rem; }
+.evidence cite { display: block; font-style: normal; color: var(--muted); font-size: .92rem; margin-top: .3rem; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: .98rem; }
+.reserve li b { font-family: var(--display); font-weight: 600; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>AirPet's air facts</h1>
+    <p class="lede">Twelve things it could tell a seven-year-old about air pollution, for you to edit or strike out before any of it is built.</p>
+    <p>Each fact shows the words as they would appear in its bubble (one box per page of the bubble), the moment it would say it, and the evidence behind it. Tell me the numbers to change, cut or swap with one from the reserve list at the bottom.</p>
+  </header>
+
+  <section>
+    <h2>How it would work</h2>
+    <ul>
+      <li>After a sniff it sometimes adds one fact that fits what it just smelt. At most one per sniff, and never the same one twice until the child has heard them all.</li>
+      <li>Every fact the child has heard goes into a little book they can open and reread, like the shelf of finds.</li>
+      <li>It only knows the air score, the time, and whether they are on a walk. It cannot tell a road from a park, so each fact is tied to a score and not to a place.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>The twelve</h2>
+    <div class="facts" id="facts"></div>
+  </section>
+
+  <section class="reserve">
+    <h2>Reserve list</h2>
+    <p>Checked and usable, but not in the twelve. Swap any of them in.</p>
+    <ul id="reserve"></ul>
+  </section>
+
+  <section>
+    <h2>Left out on purpose</h2>
+    <ul>
+      <li><b>Deaths, hospital admissions and babies born in polluted areas.</b> True and important for adults, but they would frighten a child, and it never blames or scares.</li>
+      <li><b>"Hedges and trees clean the air."</b> The evidence is mixed: a hedge can lower pollution on one side and raise it on the other, and the overall effect of planting is small (Chief Medical Officer, 2022). It says "away from traffic", not "near trees".</li>
+      <li><b>"Children breathe 30% more pollution than adults"</b> and <b>"air in cars is 9 times dirtier".</b> Both trace back to press releases, not studies.</li>
+      <li><b>"Wood burning is the biggest source."</b> No longer true: in 2024 road transport was 21% of fine particles and home burning 20%.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Two things for you</h2>
+    <ul>
+      <li><b>Back streets: which number?</b> Your evidence page says 33% less traffic pollution (Fuller et al., 2023). King's College London's 2019 walking tests found 53% on average, ranging from 30% to 60%. Agreed 5 Oct: "about a third".</li>
+      <li><b>A possible typo on your children page.</b> "Lung growth improved for children who moved to areas with less air particle pollution" is credited to "Avon et al., 2001". The well-known study with that finding is Avol et al., 2001. I have not checked your original reference, so this is only a flag.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const AAL_C = 'https://www.airawarelabs.com/evidence/children';
+const AAL_F = 'https://www.airawarelabs.com/evidence/air-pollution-fundamentals';
+const CMO = 'https://assets.publishing.service.gov.uk/media/639aeb81e90e0721889bbf2f/chief-medical-officers-annual-report-air-pollution-dec-2022.pdf';
+const DEFRA = 'https://www.gov.uk/government/statistics/emissions-of-air-pollutants/emissions-of-air-pollutants-in-the-uk-particulate-matter-pm10-and-pm25';
+const ALUK = 'https://www.asthmaandlung.org.uk/living-with/air-pollution/your-lungs';
+
+const FACTS = [
+  { theme: 'What it is', title: 'Tiny particles', when: 'After a sniff in so-so or poor air (below 60).',
+    says: ['Air pollution is tiny particles and gases floating in the air.', 'Even the biggest of these particles are 30 times thinner than one of your hairs!'],
+    ev: [['The average human hair is about 70 micrometers in diameter – making it 30 times larger than the largest fine particle.', 'US Environmental Protection Agency, Particulate Matter Basics', 'https://www.epa.gov/pm-pollution/particulate-matter-pm-basics']],
+    note: 'The "30 times" is for the largest fine particle; most are smaller still, so "even the biggest" keeps it true.' },
+  { theme: 'What it is', title: 'You can\'t see it', when: 'After a sniff in poor air (below 40).',
+    says: ['Air can look clean and still be dirty. The tiniest particles are too small to see.', 'That\'s why I sniff. My nose tells us what our eyes can\'t!'],
+    ev: [['The most damaging particles are the smaller \'fine\' particles that you can\'t see, known as PM10 and PM2.5, and the ultrafine particles.', 'Asthma + Lung UK, How air pollution affects your lungs', ALUK]],
+    note: 'It says "can\'t see", not "can\'t smell": some pollution does smell. Its "nose" is really AirTrack\'s data, which a grown-up can explain.' },
+  { theme: 'What it is', title: 'It keeps changing', when: 'When this sniff is 10 or more different from the last one.',
+    says: ['Air changes from place to place, sometimes in just a few steps.', 'Wind and rain help too. They blow and wash dirty air away.'],
+    ev: [['Because traffic emissions disperse unevenly through the built-up urban canopy, pollution levels can change sharply over just a few metres', 'Air Aware Labs evidence, citing Liang & Chao, 2023', AAL_F],
+         ['Wetter, windier weather tends to reduce air pollution concentrations, while stable conditions with low wind speeds can exacerbate them.', 'Chief Medical Officer\'s annual report 2022: air pollution', CMO]],
+    note: '' },
+  { theme: 'Where it comes from', title: 'Cars and lorries', when: 'After a sniff in poor air, on a walk.',
+    says: ['In towns, lots of dirty air comes from traffic: fumes from engines...', '...and dust from tyres and brakes wearing down. Even electric cars make that dust.'],
+    ev: [['In cities, nitrogen dioxide (NO2) comes largely from traffic', 'Air Aware Labs evidence, citing Erickson & Newmark, 2020', AAL_F],
+         ['most PM emissions from road transport derive from non-exhaust emissions, which alone contributed 18 per cent of total emissions for both PM2.5 and PM10 in 2024', 'DEFRA, Emissions of air pollutants in the UK: particulate matter (2024 data)', DEFRA]],
+    note: 'Electric cars make less brake dust than petrol ones, but not none, so "even electric cars" is fair.' },
+  { theme: 'Where it comes from', title: 'Cosy fires', when: 'After a sniff in so-so or poor air on an evening from October to March.',
+    says: ['Wood fires and stoves feel cosy, but their smoke is full of tiny particles.', 'About a fifth of the UK\'s particle pollution comes from fires at home.'],
+    ev: [['Domestic combustion refers to households burning a variety of fuels including wood, solid smokeless fuels, coal and fuels derived from waste such as coffee logs. This was a major source of PM emissions in 2024, contributing 20 per cent of total PM2.5 emissions', 'DEFRA, Emissions of air pollutants in the UK: particulate matter (2024 data)', DEFRA]],
+    note: 'A family with a wood burner may not thank it for this one. It is true and it is a big source, but it is your call.' },
+  { theme: 'Where it comes from', title: 'Indoors too', when: 'After a sniff when they are not on a walk.',
+    says: ['Air indoors can get stuffy too. Cooking makes lots of tiny particles.', 'Opening a window or switching on the cooker fan lets them out.'],
+    ev: [['Cooking, especially with gas, is a major source of indoor pollution so use an extractor fan if available, and/or open a window while cooking.', 'Chief Medical Officer\'s annual report 2022: air pollution', CMO]],
+    note: 'Its score is for outdoor air, so this is general advice and not a comment on the room it is in.' },
+  { theme: 'Why it matters', title: 'Growing lungs', when: 'After a sniff in good air (60 and up).',
+    says: ['Your lungs are still growing, and you breathe faster than grown-ups do.', 'So clean air like this is extra good for you!'],
+    ev: [['Children are particularly susceptible to the health effects of air pollution, as their lungs and other organs are still developing, and they inhale more air per body weight than adults.', 'Chief Medical Officer\'s annual report 2022: air pollution', CMO],
+         ['Children are more at risk than adults because their lungs are still developing. They also breathe faster, which means they take in more polluted air.', 'Asthma + Lung UK, How air pollution affects your lungs', ALUK]],
+    note: 'Said in good air on purpose, so it lands as "this is good for you" and not as a warning.' },
+  { theme: 'Why it matters', title: 'Coughs and wheezes', when: 'After a sniff in poor air (below 40).',
+    says: ['Dirty air can tickle your throat and make you cough.', 'For people with asthma it can make breathing harder. Clean air helps everyone.'],
+    ev: [['Symptoms of childhood asthma worsened by polluted air - can trigger asthma attacks - if already diagnosed', 'Air Aware Labs evidence, citing State of Global Air, 2024', AAL_C],
+         ['Air pollution can irritate your airways. It can also make your asthma symptoms like coughing, wheezing, breathlessness and chest tightness worse.', 'Asthma + Lung UK, Air pollution and asthma', 'https://www.asthmaandlung.org.uk/conditions/asthma/asthma-triggers/pollution']],
+    note: 'The one most likely to worry a child who has asthma. It ends on "clean air helps everyone" for that reason.' },
+  { theme: 'Why it matters', title: 'Lungs love clean air', when: 'When this sniff is better than the last one, or the air is the cleanest (80 and up).',
+    says: ['Good news! When children breathe cleaner air, their lungs grow stronger.', 'London cleaned up its traffic, and children\'s lungs there grew faster.'],
+    ev: [['After London\'s Ultra Low Emission Zone was introduced, children\'s lung-function growth accelerated by around 10 mL per year relative to a comparison cohort in Luton', 'Air Aware Labs evidence, citing Wood et al., 2026', AAL_C],
+         ['Lung growth improved for children who moved to areas with less air particle pollution', 'Air Aware Labs evidence, citing "Avon et al., 2001" (see the note at the bottom)', AAL_C]],
+    note: 'This is the hopeful one, and it suits a creature who always gets better.' },
+  { theme: 'What we can do', title: 'Take the quiet way', when: 'After a sniff in poor air, on a walk.',
+    says: ['On quiet back streets you breathe about a third less traffic pollution than on busy roads.', 'Shall we take the quiet way?'],
+    ev: [['Children breath 33% less traffic pollution when opting for less busy back roads', 'Air Aware Labs evidence, citing Fuller et al., 2023', AAL_C],
+         ['The average reduction in overall pollution exposure for those taking the side street routes was 53 per cent, with the cuts ranging from 30 to 60 per cent.', 'King\'s College London, Exploring London\'s clean air pathways, 2019', 'https://www.kcl.ac.uk/news/exploring-londons-clean-air-pathways']],
+    note: 'The saving is in traffic fumes. Fine particles differ much less between a main road and a back street, so it says "traffic pollution".' },
+  { theme: 'What we can do', title: 'Away from the kerb', when: 'After a sniff in poor air, on a walk.',
+    says: ['Here\'s a trick: walk on the side of the pavement furthest from the cars.', 'A little further away is a little bit cleaner.'],
+    ev: [['Walk on the inside of the pavement because pollution levels are lower', 'Asthma + Lung UK, How to lower your risk from air pollution', 'https://www.asthmaandlung.org.uk/living-with/air-pollution/lower-risk']],
+    note: 'Recommended by the lung charity, but I found no recent measured figure I could open, so it gives no number.' },
+  { theme: 'What we can do', title: 'Legs beat engines', when: 'At the end of a walk, or after a sniff in good air on a walk.',
+    says: ['Walking, scooting and cycling make no fumes at all. Go us!', 'And the air inside a car is often dirtier than out here on the pavement.'],
+    ev: [['changing from motorised transport to active travel will result in fewer road vehicles, thereby reducing the associated air pollution emissions.', 'Chief Medical Officer\'s annual report 2022: air pollution', CMO],
+         ['Pedestrians were shown to be the most consistently least exposed of all across studies, with the bus, bicycle and car modes on average 1.3 to 1.5 times higher for PM2.5', 'de Nazelle, Bode & Orjuela, Environment International, 2017', 'https://spiral.imperial.ac.uk/entities/publication/0d22d197-dd2c-47f3-8d20-9f5a4c64b022']],
+    note: 'The car finding is a modest one from a review of ten European studies, hence "often", not "always".' },
+];
+
+const RESERVE = [
+  ['Engines off.', '"When a car is waiting, its engine can be switched off. Fewer fumes for everyone!" Backed by the Highway Code (rule 123) and Clean Air Hub. I found no trustworthy measured figure, so no number.'],
+  ['Cleaner than it used to be.', '"The air here is much cleaner than when your grandparents were small." The Chief Medical Officer: outdoor air quality "has improved significantly since the 1980s". A hopeful one.'],
+  ['Still good to be outside.', '"Walking and playing outside is good for you, even in a town." A Cambridge study found the benefits of walking and cycling outweigh the harm from pollution. Children with asthma still follow advice on high-pollution days.'],
+  ['Sunny-day pollution.', '"On hot sunny days, sunshine can cook up a kind of pollution called ozone." From your fundamentals page (Monks et al., 2015). True, but harder to explain at seven.'],
+  ['Deep inside.', '"The tiniest particles can slip deep into your lungs, and some even get into your blood." Supported by Asthma + Lung UK, but the closest to frightening, so I kept it out of the twelve.'],
+  ['Trapped between tall buildings.', '"Tall buildings on both sides of a street can trap dirty air near the road." From your fundamentals page (Lv et al., 2021).'],
+];
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+document.getElementById('facts').innerHTML = FACTS.map((f, i) => `
+  <article class="fact" id="fact-${i + 1}">
+    <div>
+      <span class="num">${i + 1}. ${esc(f.theme)}</span>
+      <h3>${esc(f.title)}</h3>
+      <div class="bubbles">${f.says.map(s => `<div class="bubble">${esc(s)}</div>`).join('')}</div>
+      <p class="when"><b>When:</b> ${esc(f.when)}</p>
+    </div>
+    <div class="evidence">
+      ${f.ev.map(([q, who, url]) => `<blockquote>"${esc(q)}"<cite>${esc(who)}<br><a href="${url}">${esc(url.replace('https://', '').slice(0, 64))}${url.length > 72 ? '...' : ''}</a></cite></blockquote>`).join('')}
+      ${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}
+    </div>
+  </article>`).join('');
+document.getElementById('reserve').innerHTML = RESERVE.map(([t, d]) => `<li><b>${esc(t)}</b> ${esc(d)}</li>`).join('');
+</script>
