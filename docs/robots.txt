@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://airpet.airawarelabs.com/sitemap.xml

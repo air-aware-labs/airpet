@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirPet: a little pet that feels the air · Air Aware Labs</title>
+<meta name="description" content="AirPet is a pocket pet that reacts to the real air quality around it. Build one from a £20 M5Stack StickS3, install it from your browser, and find cleaner air with your child.">
+<link rel="canonical" href="https://airpet.airawarelabs.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://airpet.airawarelabs.com/">
+<meta property="og:title" content="AirPet: a little pet that feels the air">
+<meta property="og:description" content="A pocket pet that reacts to the real air quality around it. Clean air and it's full of beans; poor air and it feels it too.">
+<meta property="og:image" content="https://airpet.airawarelabs.com/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Air Aware Labs">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/happy/base.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<script>
+// Visitor numbers, PostHog project "AirPet" (Air Aware Labs). Cookieless: no cookies or local storage;
+// PostHog counts a visitor by a daily hash and keeps no IP address. No session recordings.
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags identify setPersonProperties group resetGroups reset get_distinct_id get_session_id alias set_config opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init("phc_sfHLQ7c4cUFnGTuy3WgbAqSQahgbcHmSnbcLjbzd89w4", {
+  api_host: "https://eu.i.posthog.com",
+  cookieless_mode: "always",
+  person_profiles: "never",
+  disable_session_recording: true,
+  capture_heatmaps: false,
+  disable_surveys: true,
+  autocapture: { dom_event_allowlist: ["click"], element_allowlist: ["a", "button"] }
+});
+</script>
+<style>
+  /* Air Aware Labs brand (airawarelabs.com/brand), with Figtree as AirPet's own friendlier face.
+     Orange Text leads action; Brand Blue gives depth; the Sky gradient is for the hero only.
+     The air bands are the stick's own, shown as they appear on its screen. */
+  :root {
+    --orange: #FF610A; --orange-text: #C94B00; --blue: #073886; --deep: #073886; --sky-blue: #08A5E2;
+    --ink: #1A1A1A; --onyx: #333333; --muted: #4A5E72; --line: #DBE6F0; --raised: #F4F8FD; --tint: #F4F8FD;
+    --white: #FFFFFF; --sky: #BFE8F8; --stick-blue: #277FE0;
+    --b80: #00C853; --b60: #8DD600; --b40: #FFD600; --b20: #FF8C00; --b0: #FF1A1A;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--white); color: var(--onyx); font: 17px/1.6 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, h3 { color: var(--ink); font-weight: 800; line-height: 1.12; letter-spacing: -.015em; margin: 0 0 .5em; }
+  h1 { font-size: clamp(2.4rem, 6vw, 3.6rem); letter-spacing: -.02em; }
+  h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
+  h3 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0; }
+  p { margin: 0 0 1em; }
+  a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--orange-text); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  a:hover { color: var(--orange-text); }
+  section.alt a { text-decoration-color: var(--blue); }
+  section.alt a:hover { color: var(--blue); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left, 0px)); }
+  .sprite { display: block; width: 100%; max-width: 200px; aspect-ratio: 135 / 184; border-radius: 22px;
+            background: var(--sky); object-fit: cover; }
+
+  /* top bar: the Air Aware Labs logo, the page's name, and the sections; the sections scroll on a phone */
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 18px; min-height: 58px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; flex: none; }
+  .brand img { height: 26px; display: block; }
+  .brand b { font-size: 1.15rem; font-weight: 800; color: var(--ink); padding-left: 12px; border-left: 1px solid var(--line); }
+  .top nav { margin-left: auto; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+  body { overflow-x: clip; }
+  .top nav::-webkit-scrollbar { display: none; }
+  .top nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; white-space: nowrap; padding: 4px 0; border-bottom: 2px solid transparent; }
+  .top nav a:hover { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* hero */
+  .hero { background: linear-gradient(315deg, #08A5E2 0%, #0486C9 33%, #02629F 66%, #00538C 100%); color: #fff; padding: 56px 0 44px; }
+  .hero h1 { color: #fff; }
+  .hero a:not(.btn) { color: #fff; text-decoration-color: #8FD8F5; }
+  .hero .wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; align-items: center; }
+  .hero h1 { margin-bottom: .2em; }
+  .slogan { font-size: clamp(1.25rem, 3vw, 1.6rem); font-weight: 700; color: #CDEFFC; margin: 0 0 .7em; }
+  .hero .lead { font-size: 1.2rem; max-width: 34em; }
+  .hero .sprite { max-width: 260px; margin: 0 auto; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 8px; }
+  .btn { display: inline-block; background: var(--orange-text); color: #fff; font: 700 18px/1 Figtree, sans-serif; padding: 14px 24px;
+         border-radius: 999px; text-decoration: none; border: 0; cursor: pointer; }
+  .btn:hover { background: #A63E00; color: #fff; }
+
+  section { padding: 56px 0; }
+  section.alt { background: var(--raised); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .intro { max-width: 42em; font-size: 1.08rem; }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--white); border-radius: 16px; padding: 20px; border: 1px solid var(--line); }
+  .card .sprite { margin: 0 auto 14px; max-width: 170px; }
+  .step { position: relative; padding-left: 64px; }
+  .step b.n { position: absolute; left: 18px; top: 18px; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff;
+              display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; }
+  .tip { background: var(--tint); padding: 14px 18px; border-radius: 12px; margin: 18px 0; }
+  .tip.note { background: var(--white); border: 1px solid var(--line); }
+  section.alt .tip { background: var(--white); border: 1px solid var(--line); }
+
+  /* get one: the parts and what it costs */
+  .parts { display: grid; gap: 14px; }
+  .part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 16px 20px; }
+  .part h3 { margin: 0; }
+  .part .price { font-weight: 800; font-size: 1.1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .part p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+  .total { margin-top: 18px; font-size: 1.08rem; }
+
+  /* install from the browser */
+  .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .install .card.go { text-align: center; padding: 28px 22px; }
+  .install .note { color: var(--muted); font-size: .95rem; margin: 14px 0 0; }
+  .warn { color: var(--deep); font-weight: 700; margin: 0; }
+  ol.plain { margin: 0; padding-left: 1.3em; } ol.plain li { margin-bottom: .55em; }
+  esp-web-install-button { --esp-tools-button-color: #C94B00; --esp-tools-button-text-color: #fff; }
+
+  /* the stick and its buttons */
+  .stick { width: 100%; max-width: 220px; margin: 0 auto; display: block; }
+  .stick-row { display: grid; grid-template-columns: 240px 1fr; gap: 36px; align-items: center; }
+  .buttons { display: grid; gap: 18px; }
+  .buttons .card { display: grid; grid-template-columns: 54px 1fr; gap: 0 16px; align-items: start; }
+  .buttons .key { width: 54px; height: 54px; border-radius: 16px; border: 4px solid var(--ink); }
+  .buttons .key.action { background: var(--stick-blue); }   /* the real button is this blue */
+  .buttons .key.menu { width: 22px; height: 54px; margin: 0 16px; border-radius: 8px; background: var(--deep); }
+  .buttons .key.power { width: 22px; height: 54px; margin: 0 16px; border-radius: 8px; background: var(--line); }
+  .buttons h3 { margin-bottom: .25em; }
+  .buttons p { margin: 0; }
+
+  /* moods */
+  .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .mood { text-align: center; }
+  .mood .sprite { margin: 0 auto 8px; }
+  .score { display: inline-block; padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: .9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* the menu, drawn like the stick's */
+  .menu-row { display: grid; grid-template-columns: 220px 1fr; gap: 36px; align-items: start; }
+  .device { background: var(--sky); border-radius: 26px; padding: 14px; box-shadow: inset 0 0 0 6px var(--ink); }
+  .device .panel { background: #fff; border-radius: 14px; padding: 10px 10px 14px; }
+  .device .panel h4 { font-size: 1.05rem; font-weight: 800; margin: 2px 8px 6px; }
+  .device .panel div { padding: 3px 10px; border-radius: 10px; font-weight: 700; }
+  .device .panel div.on { background: var(--blue); color: #fff; }
+  dl.items { margin: 0; display: grid; grid-template-columns: 9em 1fr; gap: 10px 18px; }
+  dl.items dt { font-weight: 800; }
+  dl.items dd { margin: 0; }
+
+  .finds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; max-width: 520px; }
+  .finds img { width: 100%; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); }
+  .anim figcaption { text-align: center; margin-top: 4px; }
+  .anim figcaption b { font-weight: 800; font-size: 1.08rem; display: block; }
+  figure { margin: 0; }
+
+  /* hearts drifting up off its head, as on the device when it's cuddled */
+  .hearts { position: relative; max-width: 170px; margin: 0 auto 14px; }
+  .hearts .sprite { margin: 0; }
+  .hearts i { position: absolute; width: 18px; height: 16px; opacity: 0; animation: rise 1.8s ease-in infinite;
+              background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cpath d='M10 17 C3 11 1 8 1 5.5 A4.5 4.5 0 0 1 10 4 A4.5 4.5 0 0 1 19 5.5 C19 8 17 11 10 17Z' fill='%23F0627C' stroke='%2310213B' stroke-width='1.6'/%3E%3C/svg%3E"); }
+  .hearts i:nth-of-type(1) { left: 22%; top: 14%; width: 24px; height: 21px; }
+  .hearts i:nth-of-type(2) { left: 46%; top: 6%; width: 20px; height: 18px; animation-delay: .6s; }
+  .hearts i:nth-of-type(3) { left: 66%; top: 12%; width: 22px; height: 19px; animation-delay: 1.2s; }
+  @keyframes rise { 0% { opacity: 0; transform: translateY(10px) scale(.7); } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px) scale(1.1); } }
+  @media (prefers-reduced-motion: reduce) { .hearts i { animation: none; opacity: 1; } }
+  .store { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 0; }
+  .store img { display: block; height: 44px; width: auto; }
+  .store img.gp { height: 66px; margin: -11px -10px; }   /* Google's badge carries its own clear space */
+  .hearts.hero-pet { width: 100%; max-width: 260px; margin: 0 auto; }
+  .hero-pet i { display: none; }
+  .hero-pet.on i { display: block; }
+  .screen { display: block; width: 100%; max-width: 170px; aspect-ratio: 135 / 240; margin: 0 auto 14px; border-radius: 18px;
+            border: 6px solid var(--ink); background: var(--sky); }
+
+  footer { background: var(--deep); color: #DCE9FA; padding: 36px 0; }
+  footer a { color: #fff; text-decoration-color: #8FD8F5; }
+  footer a:hover { color: #CDEFFC; }
+  .foot-logo { height: 30px; display: block; margin-bottom: 18px; }
+  footer p { max-width: 46em; }
+
+  @media (max-width: 760px) {
+    .hero .wrap, .stick-row, .menu-row, .install { grid-template-columns: 1fr; }
+    .moods { grid-template-columns: repeat(3, 1fr); }
+    .finds { grid-template-columns: repeat(4, 1fr); }
+    .grid.three { grid-template-columns: repeat(2, 1fr); }
+    .grid.three .card { padding: 12px; }
+    .grid.trip { grid-template-columns: 1fr; }
+    .grid.trip figure { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; }
+    .grid.trip .screen { margin: 0; border-width: 4px; border-radius: 14px; }
+    .grid.trip figcaption { text-align: left; margin: 0; }
+    .stick-row .sprite { margin: 0 auto; }
+    dl.items { grid-template-columns: 1fr; gap: 2px; }
+    dl.items dd { margin-bottom: 10px; }
+    .brand img { height: 22px; }
+    .top .wrap { gap: 12px; }
+  }
+  @media (max-width: 480px) { .brand b { display: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/aal-logo.png" alt="Air Aware Labs"><b>AirPet</b></a>
+    <nav aria-label="Sections">
+      <a href="#get">Get one</a>
+      <a href="#install">Install</a>
+      <a href="#setup">Set up</a>
+      <a href="#start">Start here</a>
+      <a href="#buttons">Buttons</a>
+      <a href="#how">How it works</a>
+      <a href="#walkies">Walkies</a>
+      <a href="#play">Play</a>
+      <a href="#care">Care</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Meet your AirPet</h1>
+      <p class="slogan">Your air quality companion</p>
+      <p class="lead">A little dog on your keyring who can smell the air. When the air is clean, your AirPet is full of beans. When it isn't, your AirPet feels it too, and helps you find somewhere fresher.</p>
+      <div class="cta"><a class="btn" href="#get">Make your own</a><a href="#start">How to play</a></div>
+    </div>
+    <div class="hearts hero-pet"><img class="sprite" alt="An AirPet, a fluffy orange Shiba Inu dog, blinking and wagging, and now and then cuddled with hearts rising" data-frames="happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*6,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2" data-ms="160" src="img/happy/base.png"><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<section id="get">
+  <div class="wrap">
+    <h2>Get one</h2>
+    <p class="intro">An AirPet lives on a small computer with a screen, the M5Stack StickS3. You buy the parts, then put AirPet on it from this page. No soldering, no tools.</p>
+    <div class="parts">
+      <div class="card part"><h3><a href="https://thepihut.com/products/m5sticks3-esp32s3-mini-iot-dev-kit" target="_blank" rel="noopener" data-attr="buy-sticks3">M5Stack StickS3</a></h3><span class="price">about £20</span>
+        <p>From The Pi Hut. A screen, two buttons, a speaker, a battery and a hole for a lanyard, about the size of a matchbox.</p></div>
+      <div class="card part"><h3><a href="https://www.amazon.co.uk/dp/B0DNHVMZYH" target="_blank" rel="noopener" data-attr="buy-lanyard">A lanyard</a></h3><span class="price">a few pounds</span>
+        <p>Optional, for clipping it to a school bag. This one fits the stick's hole.</p></div>
+      <div class="card part"><h3>A USB-C cable</h3><span class="price">you may have one</span>
+        <p>To install AirPet and to charge it. It must be a data cable: some cables only charge.</p></div>
+      <div class="card part"><h3>The AirTrack app, with AirTrack Premium</h3><span class="price">subscription</span>
+        <p>Your AirPet gets its air readings through your AirTrack account, and each sniff uses one of the account's monthly allowance. You need a Premium account.</p></div>
+    </div>
+    <p class="total">So an AirPet costs about £20 for the stick, plus an AirTrack Premium subscription.</p>
+  </div>
+</section>
+
+<section id="install" class="alt">
+  <div class="wrap">
+    <h2>Install AirPet</h2>
+    <p class="intro">Put AirPet on your StickS3 straight from this page. It takes about two minutes.</p>
+    <div class="install">
+      <div class="card">
+        <h3>Before you start</h3>
+        <ol class="plain">
+          <li>Use <b>Chrome or Edge on a computer</b> (Windows, Mac, Linux or a Chromebook). Safari, iPhones and iPads can't talk to the stick. Recent Firefox on a computer, and Chrome on Android, may work too, but we haven't tried them yet.</li>
+          <li><b>Charge the stick first</b>, so it doesn't run out part-way.</li>
+          <li>Plug it into the computer with a <b>USB-C data cable</b>.</li>
+          <li><b>Put it in install mode:</b> hold the button on the <b>left-hand side</b> (the power button) for about two seconds, until a green light blinks, then let go.</li>
+          <li>Installing <b>wipes the stick</b>, so anything already on it goes.</li>
+        </ol>
+      </div>
+      <div class="card go">
+        <esp-web-install-button manifest="firmware/manifest.json">
+          <button slot="activate" class="btn">Install AirPet</button>
+          <p slot="unsupported" class="warn">This browser can't install AirPet. Open this page in Chrome or Edge on a computer.</p>
+          <p slot="not-allowed" class="warn">Installing needs this page to be opened over https.</p>
+        </esp-web-install-button>
+        <p class="note">Pick the stick from the list (it shows as "USB JTAG/serial debug unit"), then <b>Install</b>. Keep the cable in until it says it's done. Then switch the stick off and on to leave install mode: <b>double-press the left-hand button</b> to switch it off, wait a moment, then <b>press it once</b>. It wakes up showing a QR code, ready to <a href="#setup">set up</a>.</p>
+        <p class="note"><b>Stuck on "Preparing installation"?</b> Check the stick is in install mode: reload this page, hold the left-hand button for two seconds until the green light blinks, then press Install again.</p>
+      </div>
+    </div>
+    <div class="tip note"><b>If it doesn't work:</b> no stick in the list usually means a charge-only cable, so try another cable or USB port. If it fails part-way, unplug the stick, plug it back in and try again: a failed install can always be redone. Still stuck? <a href="https://github.com/air-aware-labs/airpet/issues">Tell us on GitHub</a>.</div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap">
+    <h2>Setting up (for grown-ups)</h2>
+    <p class="intro">Your AirPet gets its air readings from AirTrack, so it's set up with the AirTrack app. It takes about five minutes, at home.</p>
+    <div class="grid">
+      <div class="card step"><b class="n">1</b><h3>Get the app</h3><p>Install AirTrack on your phone and sign in. Your AirPet needs an <b>AirTrack Premium</b> account: its sniffs come out of that account's monthly allowance.</p>
+        <div class="store"><a href="https://apps.apple.com/app/id6739182650"><img src="img/badges/app-store.svg" alt="Download on the App Store"></a><a href="https://play.google.com/store/apps/details?id=com.airawarelabs.airtrack"><img class="gp" src="img/badges/google-play.png" alt="Get it on Google Play"></a></div></div>
+      <div class="card step"><b class="n">2</b><h3>Wake it up</h3><p>Charge it, then press a button. The first time, its screen says <b>Set me up</b> and shows a QR code.</p></div>
+      <div class="card step"><b class="n">3</b><h3>Scan the code</h3><p>Point your phone's camera at the code. It opens the AirTrack app, which talks to your AirPet for a moment over its own little Wi-Fi network.</p></div>
+      <div class="card step"><b class="n">4</b><h3>Your Wi-Fi</h3><p>Pick your home Wi-Fi in the app and type its password. You can add your phone's hotspot too, for answers on the go (keep the hotspot switched off while you set up). When your AirPet shows its face, you're done.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="start" class="alt">
+  <div class="wrap">
+    <h2>Start here</h2>
+    <div class="grid">
+      <div class="card step"><b class="n">1</b><h3>Sniff!</h3><p>Press any button to wake your AirPet, then the action button on the front to sniff the air. At home it tells you straight away what it smelt.</p></div>
+      <div class="card step"><b class="n">2</b><h3>Go walkies</h3><p>Press the menu button on the right-hand side, step down to <b>Walkies</b> and press the action button. <b>A bag or a pocket is fine</b>: it sniffs by itself as you go. (<a href="#how">Why a bag is fine</a>.)</p></div>
+      <div class="card step"><b class="n">3</b><h3>Come home</h3><p>Back on your Wi-Fi, your AirPet works out the air at every sniff: "We're home! Press to see what I found!" Press for your trip, then today's chart.</p></div>
+      <div class="card step"><b class="n">4</b><h3>Find clean air</h3><p>Next time, try another way: the back streets, or through the park. Cleaner air makes your AirPet happier, and brings rarer finds.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="buttons">
+  <div class="wrap">
+    <h2>What the buttons do</h2>
+    <div class="stick-row">
+      <svg class="stick" viewBox="-24 0 264 320" role="img" aria-label="The AirPet stick: a small rectangle with a screen, a big action button under it, a menu button on the right edge and a power button on the left edge">
+        <rect x="40" y="10" width="140" height="300" rx="26" fill="#F3F7FC" stroke="#10213B" stroke-width="6"/>
+        <rect x="58" y="30" width="104" height="186" rx="10" fill="#BFE8F8" stroke="#10213B" stroke-width="4"/>
+        <image href="img/happy/base.png" x="62" y="34" width="96" height="178" preserveAspectRatio="xMidYMid slice"/>
+        <rect x="74" y="236" width="72" height="44" rx="16" fill="#277FE0" stroke="#10213B" stroke-width="5"/>
+        <text x="110" y="300" text-anchor="middle" font-family="Figtree, sans-serif" font-weight="700" font-size="15" fill="#10213B">action</text>
+        <rect x="178" y="120" width="16" height="62" rx="7" fill="#0B3B78" stroke="#10213B" stroke-width="5"/>
+        <text x="186" y="110" text-anchor="start" font-family="Figtree, sans-serif" font-weight="700" font-size="15" fill="#10213B">menu</text>
+        <rect x="26" y="120" width="16" height="62" rx="7" fill="#DBE6F0" stroke="#10213B" stroke-width="5"/>
+        <text x="34" y="110" text-anchor="end" font-family="Figtree, sans-serif" font-weight="700" font-size="15" fill="#10213B">power</text>
+      </svg>
+      <div class="buttons">
+        <div class="card"><span class="key action" aria-hidden="true"></span><div><h3>The action button</h3><p>The big one on the front does things. On your AirPet's face it sniffs the air, or once the bag has turned orange, shows your trip. Everywhere else it chooses, or goes to the next one.</p></div></div>
+        <div class="card"><span class="key menu" aria-hidden="true"></span><div><h3>The menu button</h3><p>The little one on the right-hand side opens the menu and steps down it. From anything the menu opened, it takes you back. Keep it pressed for a second to go straight back to your AirPet's face.</p></div></div>
+        <div class="card"><span class="key power" aria-hidden="true"></span><div><h3>The power button</h3><p>The little one on the left-hand side. <b>Press once</b> to switch on. <b>Press twice quickly</b> to switch off. <b>Hold it for two seconds</b> and the stick goes into install mode, which is only for <a href="#install">installing AirPet</a>: switch it off and on again to leave.</p></div></div>
+        <p class="intro">Not sure? The hint at the bottom of the screen always says what a press does right now.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="face" class="alt">
+  <div class="wrap">
+    <h2>What your AirPet's face tells you</h2>
+    <p class="intro">Along the top: your AirPet's mood, the battery, and the air score from 0 to 100, where 100 is the cleanest. A little house means it's at home, a paw print means it's out and about. Its mood always matches the last sniff.</p>
+    <div class="moods">
+      <div class="mood"><img class="sprite" src="img/thriving/base.png" alt="AirPet thriving, with sparkles"><b>Thriving</b><br><span class="score" style="background:var(--b80)">80–100</span></div>
+      <div class="mood"><img class="sprite" src="img/happy/base.png" alt="AirPet happy"><b>Happy</b><br><span class="score" style="background:var(--b60)">60–79</span></div>
+      <div class="mood"><img class="sprite" src="img/sleepy/base.png" alt="AirPet sleepy, on a hazy day"><b>Sleepy</b><br><span class="score" style="background:var(--b40)">40–59</span></div>
+      <div class="mood"><img class="sprite" src="img/panting/base.png" alt="AirPet panting, on a smoggy day"><b>Panting</b><br><span class="score" style="background:var(--b20)">20–39</span></div>
+      <div class="mood"><img class="sprite" src="img/yucky/base.png" alt="AirPet feeling poorly, tucked up in bed"><b>Poorly</b><br><span class="score" style="background:var(--b0);color:#fff;font-size:1rem">0–19</span></div>
+    </div>
+    <div class="tip">Your AirPet never gets ill from the air for good, and it never blames you. When the air is poor it suggests somewhere fresher: a park, or a quieter street.</div>
+  </div>
+</section>
+
+<section id="sniff">
+  <div class="wrap">
+    <div class="stick-row">
+      <img class="sprite" alt="The AirPet's nose wrinkling as it sniffs" data-frames="happy/sniff_in,happy/sniff,happy/sniff_in,happy/sniff,happy/sniff,happy/sniff" data-ms="140" src="img/happy/sniff.png">
+      <div>
+        <h2>Sniff the air</h2>
+        <p>Press the action button and your AirPet's nose wrinkles while it sniffs. To work out the air, it needs to be on Wi-Fi.</p>
+        <p><b>At home</b>, it tells you straight away, and its mood changes to match. Really clean air sets off the zoomies; poor air and it shakes it off.</p>
+        <p><b>Out and about</b> there's usually no Wi-Fi, so your AirPet remembers each sniff instead: the busy road, the park, the school gate. Back home it works them all out, and you can see how the air was along the way. If a grown-up has set up their phone's hotspot, it can answer on the go too.</p>
+        <div class="tip">Press again within twenty seconds and your AirPet gives the same answer without asking again. Each real sniff uses one of the month's sniffs, so there's no need to keep pressing.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="alt">
+  <div class="wrap">
+    <h2>How your AirPet knows</h2>
+    <p class="intro">An AirPet isn't an air sensor: there's nothing inside that tests the air. It works out roughly where it is, and looks up the air there.</p>
+    <div class="grid">
+      <div class="card step"><b class="n">1</b><h3>Where am I?</h3><p>Your AirPet works out roughly where it is, close enough to know which street it's on.</p></div>
+      <div class="card step"><b class="n">2</b><h3>What's the air like?</h3><p>AirTrack looks up the air quality for that spot at that time: traffic, weather and the nearest monitoring stations, worked out street by street and updated every hour.</p></div>
+      <div class="card step"><b class="n">3</b><h3>How does that feel?</h3><p>The answer comes back as a score from 0 to 100, and your AirPet's mood follows it.</p></div>
+    </div>
+    <div class="tip"><b>So a bag is fine.</b> Your AirPet doesn't need to breathe the air to know about it, so it works just as well zipped in a school bag or a pocket as clipped on the outside.</div>
+    <div class="tip note">It's about streets, not steps. A busy road and a park can be very different, but the end of the garden won't differ from the back door. And smoke in the kitchen won't show up: your AirPet knows the outdoor air.</div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="wrap">
+    <h2>The menu</h2>
+    <div class="menu-row">
+      <div class="device" aria-hidden="true">
+        <div class="panel">
+          <h4>Menu</h4>
+          <div class="on">Sound: off</div><div>Walkies</div><div>Copycat</div><div>Bag</div><div>Finds</div><div>Facts</div><div>Today</div><div>Tricks</div><div>Details</div>
+        </div>
+      </div>
+      <div>
+        <p class="intro">Press the menu button to open the menu and to step down it. Press the action button to choose. From anything the menu opens, the menu button brings you back to it.</p>
+        <dl class="items">
+          <dt>Sound</dt><dd>On or off. Sound starts off. It's first in the menu so it's quick to switch off before class: side, then front.</dd>
+          <dt>Walkies</dt><dd>Puts your AirPet's lead on for a walk. During a walk it says <b>Home time</b>, which ends it.</dd>
+          <dt>Copycat</dt><dd>Say something and your AirPet says it back in a squeaky puppy voice. Press the action button for a big deep dog voice. Needs sound on.</dd>
+          <dt>Bag</dt><dd>Sniffs from out and about. Once they're worked out at home the bag turns orange: choose it, or press the action button on your AirPet's face, to see your trip.</dd>
+          <dt>Finds</dt><dd>Your shelf of nature finds from walks.</dd>
+          <dt>Facts</dt><dd>Your AirPet's book of air facts. It tells you one now and then after a sniff.</dd>
+          <dt>Today</dt><dd>A chart of today's air, your trips included.</dd>
+          <dt>Tricks</dt><dd>Every one of your AirPet's tricks, one after another. Press the action button to skip to the next.</dd>
+          <dt>Details</dt><dd>For grown-ups: battery, Wi-Fi and the last reading.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="walkies" class="alt">
+  <div class="wrap">
+    <h2>Walkies</h2>
+    <p class="intro">This is the big one. Out and about there's usually no Wi-Fi, so your AirPet collects the air as you go, and shows you how it was when you get home.</p>
+    <div class="grid">
+      <figure class="card anim"><img class="sprite" alt="The AirPet doing a play bow, then hopping up" data-frames="happy/bow_up,happy/bow_up,happy/bow_dn,happy/bow_dn,happy/bow_up,happy/bow_up,happy/bow_dn,happy/bow_dn,happy/hop_up,happy/hop_dn,happy/hop_up,happy/hop_dn,happy/hop_up,happy/hop_dn" data-ms="130" src="img/happy/bow_up.png"><figcaption><b>Off we go</b>Menu button, down to Walkies, then the action button: a play bow, a hop, and the lead goes on.</figcaption></figure>
+      <figure class="card anim"><img class="sprite" alt="The AirPet trotting" data-frames="happy/trot_0,happy/trot_1,happy/trot_2,happy/trot_1" data-ms="150" src="img/happy/trot_0.png"><figcaption><b>Trotting along</b>Your AirPet sniffs by itself every few minutes, screen on or off. Press the action button for a sniff of your own: "Ooh! I'll remember this one."</figcaption></figure>
+      <div class="card"><h3>Finds</h3><p>Somewhere new, a sniff can turn up a find. Cleaner air means rarer finds, from a pebble to a butterfly. Nothing is ever taken away.</p>
+        <div class="finds"><img src="img/finds/pebble.png" alt="pebble"><img src="img/finds/leaf.png" alt="leaf"><img src="img/finds/daisy.png" alt="daisy"><img src="img/finds/conker.png" alt="conker"><img src="img/finds/butterfly.png" alt="butterfly"><img src="img/finds/ladybird.png" alt="ladybird"></div></div>
+    </div>
+    <h3 style="margin-top:36px">Coming home</h3>
+    <p class="intro">Choose <b>Home time</b> in the menu when you're back. On your Wi-Fi, your AirPet works out the air at every sniff and the bag turns orange.</p>
+    <div class="grid three trip">
+      <figure class="card anim"><img class="screen" src="img/screens/greet.png" alt="The AirPet's screen: We're home! Press to see what I found!"><figcaption><b>We're home!</b>Your AirPet says so as soon as it knows, or the next time you wake it.</figcaption></figure>
+      <figure class="card anim"><img class="screen" src="img/screens/trip.png" alt="The trip page: nine sniffs as coloured blocks from green to orange and back, from 3:30pm to 4:10pm, the best air 86 at 4pm, the worst 29 at 3pm, and a pebble, a daisy and a butterfly found"><figcaption><b>Our trip</b>Press the action button: a block for each sniff in its air's colour, the best and worst air, and what your AirPet found.</figcaption></figure>
+      <figure class="card anim"><img class="screen" src="img/screens/today.png" alt="Today's chart: bars for each two hours of the day, coloured by the air"><figcaption><b>Today's air</b>Press again: the finds go on the shelf, and today's chart shows the trip in it.</figcaption></figure>
+    </div>
+    <div class="tip"><b>Hunt for clean air.</b> Orange blocks usually mean a busy road. Next time, try the back streets or the park, and see if your blocks turn greener.</div>
+    <div class="tip note">Forgot to start walkies? If your AirPet is carried for a few minutes it sets off by itself, and shows you next time you look. And if you forget Home time, it stops by itself after a while sitting still.</div>
+  </div>
+</section>
+
+<section id="play">
+  <div class="wrap">
+    <h2>Play with your AirPet</h2>
+    <p class="intro">Your AirPet loves being treated gently. Banging or shaking it does nothing at all.</p>
+    <div class="grid three">
+      <figure class="card anim"><div class="hearts"><img class="sprite" alt="The AirPet with eyes shut, wagging" data-frames="happy/joy_up,happy/joy_up,happy/joy_dn,happy/joy_dn" data-ms="200" src="img/happy/joy_up.png"><i></i><i></i><i></i></div><figcaption><b>Cuddle</b>Hold your AirPet calmly in your hand for a couple of seconds.</figcaption></figure>
+      <figure class="card anim"><div class="hearts"><img class="sprite" alt="The AirPet with paws up, waving" data-frames="happy/belly_l*4,happy/belly_r*4" data-ms="120" src="img/happy/belly_l.png"><i></i><i></i><i></i></div><figcaption><b>Belly rub</b>Keep cuddling for a few seconds more: paws up!</figcaption></figure>
+      <figure class="card anim"><div class="hearts"><img class="sprite" alt="The AirPet lifting one paw, then the other" data-frames="happy/paw_l,happy/paw_l,happy/base,happy/paw_r,happy/paw_r,happy/base" data-ms="140" src="img/happy/paw_l.png"><i></i><i></i><i></i></div><figcaption><b>Rock</b>Rock your AirPet gently and it paddles its paws.</figcaption></figure>
+      <figure class="card anim"><img class="sprite" alt="The AirPet tilting its head to listen" data-frames="happy/tilt_l*4,happy/base*4,happy/tilt_r*4,happy/base*4" data-ms="120" src="img/happy/tilt_l.png"><figcaption><b>Copycat</b>Your AirPet tilts its head to listen, then says it back.</figcaption></figure>
+      <figure class="card anim"><img class="sprite" alt="The AirPet dashing side to side" data-frames="thriving/zoom_l*2,thriving/zoom_up*2,thriving/zoom_r*2,thriving/zoom_up*2" data-ms="120" src="img/thriving/zoom_l.png"><figcaption><b>Zoomies</b>Find really clean air and your AirPet races about.</figcaption></figure>
+      <figure class="card anim"><img class="sprite" alt="The AirPet shaking its fur, eyes shut" data-frames="panting/shake_l,panting/shake_r" data-ms="120" src="img/panting/shake_l.png"><figcaption><b>Shake it off</b>After poor air, a good shake, then off somewhere fresher.</figcaption></figure>
+    </div>
+    <div class="tip">Now and then, when you wake your AirPet, it says something about the air from its last sniff. Choose <b>Tricks</b> in the menu to see all its moves.</div>
+  </div>
+</section>
+
+<section id="care" class="alt">
+  <div class="wrap">
+    <h2>Looking after your AirPet</h2>
+    <div class="grid">
+      <div class="card"><h3>Charge it every night</h3><p>Like a phone. A charge lasts about a school day. The battery on the top strip turns amber under half and red when it's nearly empty.</p></div>
+      <div class="card"><h3>Quiet at school</h3><p>Sound starts off. To switch it on or off: press the menu button, then the action button on <b>Sound</b>.</p></div>
+      <div class="card"><h3>If it gets stuck</h3><p>Plug it into the charger. If it still doesn't wake up, ask the grown-up who gave it to you.</p></div>
+      <div class="card"><h3>Passing it on (grown-ups)</h3><p>Hold both buttons for ten seconds, then hold the action button for three. It forgets everything and shows its QR code again. Remove it under Connections in the AirTrack app too.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy (for grown-ups)</h2>
+    <p class="intro">Your AirPet gets its air readings from AirTrack, through the AirTrack account it was set up with. So it's covered by AirTrack's <a href="https://www.airawarelabs.com/policies/privacy">privacy policy</a> and <a href="https://www.airawarelabs.com/policies/terms">terms</a>, just like the app.</p>
+    <div class="grid">
+      <div class="card"><h3>What it sends</h3><p>Only what it needs to look up the air: roughly where it is, and when. Nothing about who is carrying it: no names, no photos, no sound.</p></div>
+      <div class="card"><h3>What it keeps</h3><p>On the stick itself: its sniffs (when, the score and roughly where), its finds and the facts it has told. They stay on the stick.</p></div>
+      <div class="card"><h3>The microphone</h3><p>Only listens during Copycat. What it hears stays in memory for the game, and is never saved or sent anywhere.</p></div>
+      <div class="card"><h3>Your account</h3><p>Your AirPet has no account of its own. It uses your AirTrack Premium account, and its sniffs come out of that account's monthly allowance. Remove it under Connections in the AirTrack app's settings and it stops.</p></div>
+      <div class="card"><h3>This page</h3><p>We count visits to this page with PostHog, without cookies: no cookies or browser storage, no IP addresses kept, no recordings of what you do. It tells us how many people visit, which sections they read and whether installs work.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img class="foot-logo" src="img/aal-logo-white.png" alt="Air Aware Labs">
+    <p><b>AirPet</b> is built on <a href="https://www.airawarelabs.com">AirTrack by Air Aware Labs</a>: a demonstration of what you can make with the AirTrack air-quality API.</p>
+    <p>The code and build instructions live on <a href="https://github.com/air-aware-labs/airpet">GitHub</a>. AirPet's artwork is licensed CC BY 4.0. The installer includes M5Stack's <a href="https://github.com/m5stack/uiflow-micropython">UIFlow2</a> firmware (MIT licence, © M5Stack).</p>
+  </div>
+</footer>
+
+<script>
+// Cancelling the port picker is not an error here: ESP Web Tools opens a drivers dialog for it, which only
+// confuses. Take that dialog away as soon as it appears, so Cancel just cancels.
+new MutationObserver(records => records.forEach(r => r.addedNodes.forEach(n => {
+  if (n.tagName === "EWT-NO-PORT-PICKED-DIALOG") n.remove();
+}))).observe(document.body, { childList: true });
+
+// What families do here, beyond page views and link clicks: which sections they reach, and how
+// installs end (ESP Web Tools fires only "closed"; its last state says finished or failed).
+const seen = new Set();
+const sections = new IntersectionObserver(entries => entries.forEach(e => {
+  if (e.isIntersecting && !seen.has(e.target.id)) { seen.add(e.target.id); posthog.capture("section viewed", { section: e.target.id }); }
+}), { threshold: 0.4 });
+document.querySelectorAll("section[id]").forEach(s => sections.observe(s));
+document.addEventListener("closed", e => {
+  if (e.target.tagName !== "EWT-INSTALL-DIALOG") return;
+  const st = e.target._installState;
+  posthog.capture("install dialog closed", { outcome: st ? st.state : "not started", error: st && st.details ? st.details.error : undefined });
+});
+
+// Flip-books: each data-frames list is played at data-ms per frame ("pose*4" repeats one;
+// "pose!" frames set .on on the parent, which shows the hearts).
+// Still for anyone who prefers less motion, and only while on screen.
+(function () {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('img[data-frames]').forEach(img => {
+    const frames = [], hearts = [];
+    img.dataset.frames.split(',').forEach(f => { const [name, n] = f.split('*'), on = name.endsWith('!');
+      for (let i = 0; i < (+n || 1); i++) { frames.push('img/' + name.replace('!', '') + '.png'); hearts.push(on); } });
+    [...new Set(frames)].forEach(src => { const p = new Image(); p.src = src; });   // no flicker on the first loop
+    if (still) return;
+    let i = 0, timer = null;
+    const play = () => { timer = setInterval(() => { i = (i + 1) % frames.length; img.src = frames[i];
+      img.parentElement.classList.toggle('on', hearts[i]); }, +img.dataset.ms || 150); };
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!timer) play(); } else { clearInterval(timer); timer = null; } }).observe(img);
+  });
+})();
+</script>
+</body>
+</html>

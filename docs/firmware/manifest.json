@@ -1,0 +1,17 @@
+{
+  "name": "AirPet",
+  "version": "ed31a3d-dirty, 2026-12-07",
+  "new_install_prompt_erase": false,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "airpet-sticks3.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
