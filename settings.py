@@ -6,16 +6,9 @@
 # Secrets live in it (a Wi-Fi password, the token), so it's never printed or sent.
 import json
 
-# The servers, by name: pdn, the real AirTrack servers. A maker with a server of their own
-# sets API_BASE and PAIR_SCHEME in config.py.
-ENVIRONMENTS = {"pdn": ("https://api.airawarelabs.com", "airtrack://")}
-DEFAULT_ENV = "pdn"
-ALIASES = {"production": "pdn"}          # the app's setup request said "production" before 1 Nov 2026
-
-def env_of(name):
-    """The environment a setting or request names, or the default for anything unknown."""
-    name = ALIASES.get(name, name)
-    return name if name in ENVIRONMENTS else DEFAULT_ENV
+# The real AirTrack servers: the API, and the app's deep-link scheme for the pairing QR.
+# A maker with a server of their own sets API_BASE and PAIR_SCHEME in config.py instead.
+SERVERS = ("https://api.airawarelabs.com", "airtrack://")
 
 PATH = "/flash/pompom_settings.json"
 

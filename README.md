@@ -140,10 +140,9 @@ Homebrew.
     just test
     ```
 
-To build the browser installer's image from your tree, run `just web-image`: it writes
-M5Stack's UIFlow2 image with AirPet on it (comments stripped) and the installer's manifest
-to `docs/firmware/`. The installer page is `docs/index.html`, published with GitHub Pages
-at [airpet.airawarelabs.com](https://airpet.airawarelabs.com).
+The browser installer's page is `docs/index.html`, published with GitHub Pages at
+[airpet.airawarelabs.com](https://airpet.airawarelabs.com). `just web-image` builds the image it
+installs: M5Stack's UIFlow2 with AirPet on it, comments stripped. See [Releasing](#releasing).
 
 ## Set it up
 
@@ -223,15 +222,57 @@ and the design rules for anyone, or any assistant, working on it.
 | `just sounds` | Rebuilds the sound clips from `sounds/src/`. |
 | `just wipe-state` | A factory-fresh AirPet, keeping the code. |
 | `just ls`, `just reset`, `just ports` | What's on the stick; restart it; find its port. |
+| `just web-image` | Builds the browser installer's image into `docs/firmware/` (see [Releasing](#releasing)). |
+| `just web-page` | Serves `docs/` on localhost, to install a new image from the page before it's released. |
 
 Fetching a log stops the program, so a report restarts the stick. **Pretend air** for demos
 or no network: `FAKE_AIR = True` in `config.py` walks through every band, and nothing is
 saved.
 
+**A test server of your own:** set `API_BASE` and `PAIR_SCHEME` in `config.py`. Setup keeps
+the servers the stick is on, so that server's build of the AirTrack app can set it up.
+
 **Troubleshooting:** "could not enter raw repl" or no port usually means something else
 holds the port (M5Burner, a serial monitor): close it. Works under `just run` but blank
 after a restart means UIFlow2's own `boot.py` is back: `just deploy-stick` replaces it.
 Network names are case-sensitive.
+
+## Releasing
+
+Each version is a [GitHub release](https://github.com/air-aware-labs/airpet/releases) with
+the installer's image attached, and the page at
+[airpet.airawarelabs.com](https://airpet.airawarelabs.com) installs the latest one. Pushing
+a version tag does the rest (`.github/workflows/release.yml`).
+
+1. Merge what you want to ship. On an up-to-date `main` with nothing uncommitted, build the
+   image:
+
+   ```sh
+   git switch main && git pull
+   just test
+   just web-image
+   ```
+
+2. Try it on a stick. `just web-page` serves the page on localhost; open it in Chrome or
+   Edge. Hold the stick's left-hand button for 2 seconds, until the green light blinks, to
+   put it in install mode, then press **Install AirPet**. When it has finished, double-press
+   the left-hand button to switch it off, then press it once to switch it on.
+3. Set it up from the AirTrack app and sniff once.
+4. Tag the version and push the tag:
+
+   ```sh
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+
+   The workflow runs the tests, builds the image again from the tag, makes the release
+   with notes from the merged pull requests, and publishes the page with the new image.
+5. Check that [the live manifest](https://airpet.airawarelabs.com/firmware/manifest.json)
+   shows the new version. The stick shows it too, on its details screen.
+
+Versions go up by the minor number for something new and the patch number for a fix. A tag
+with a hyphen (`v1.1.0-rc.1`) makes a pre-release, which the page doesn't install. A change
+to `docs/` on `main` republishes the page with the latest release's image.
 
 ## Privacy
 

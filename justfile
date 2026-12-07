@@ -15,8 +15,8 @@ mp       := "uvx mpremote@1.29.0 connect " + if port == "" { "auto" } else { por
 firmware := "faces.py reactions.py pulse.py history.py modem.py walk.py facts.py clock.py settings.py setup.py shared.py"
 # the StickS3 (stick.py) needs fewer: no clock and none of the CoreS3's drawing (faces.py: 58 KB its flash has no room for)
 stick_firmware := "stick_faces.py stick_input.py outing.py copycat.py shared.py reactions.py pulse.py history.py walk.py facts.py settings.py setup.py"   # no modem.py: the stick never loads it, and flash is tight
-# what the device reports on its details screen: the commit it was deployed from, and when
-version  := `git describe --always --dirty 2>/dev/null || echo unknown` + ", " + `date +%Y-%m-%d`
+# what the device reports on its details screen: the version (or commit) it was deployed from, and when
+version  := `git describe --tags --always --dirty 2>/dev/null || echo unknown` + ", " + `date +%Y-%m-%d`
 
 # (-X heapsize: the stub records every draw call, and a flip-book animation makes a lot)
 mpy := "docker run --rm --platform linux/amd64 -v " + justfile_directory() + ":/w micropython/unix:latest -X heapsize=32M"
@@ -213,15 +213,24 @@ power-test-report:
 
 # ---- the browser installer: AirPet on a StickS3 from Chrome or Edge, no tools ----
 # The page is docs/ (GitHub Pages) and the image it installs is docs/firmware/.
-# To release: just web-image, try it on a stick, then commit docs/firmware/.
+# Releases are built by .github/workflows/release.yml from a version tag; see "Releasing" in the README.
 
 uiflow_version := "2.5.5"
 uiflow_asset   := "uiflow-a61a294-esp32s3-spiram-8mb-sticks3-v2.5.5-20261118.bin"
 uiflow_sha256  := "fe651b58be64f46a461f24aefe890fd5b5db686fa7c022bc2c990df95d7963d3"   # what we tested; a changed download stops the build
 
-# Build docs/firmware/: M5Stack's UIFlow2 image for the StickS3 with its files (comments stripped) on /flash, and its ESP Web Tools manifest
+# Build docs/firmware/ (git-ignored; a release attaches it): M5Stack's UIFlow2 image for the StickS3 with its files (comments stripped) on /flash, and its ESP Web Tools manifest
 web-image:
+    @test -z "$(git status --porcelain)" || { echo "Commit your changes first: the image is named after the version or commit it was built from."; exit 1; }
     mkdir -p .uiflow docs/firmware
     test -f .uiflow/{{uiflow_asset}} || curl -fL -o .uiflow/{{uiflow_asset}} https://github.com/m5stack/uiflow-micropython/releases/download/{{uiflow_version}}/{{uiflow_asset}}
     echo "{{uiflow_sha256}}  .uiflow/{{uiflow_asset}}" | shasum -a 256 -c -
-    docker run --rm -v "{{justfile_directory()}}":/w:ro -v "{{justfile_directory()}}/docs/firmware":/out python:3.12-slim bash -c "pip install -q --root-user-action=ignore littlefs-python==0.12.0 && python -I /w/tools/build_web_image.py /w/.uiflow/{{uiflow_asset}} /w /out '{{version}}'"
+    docker run --rm -v "{{justfile_directory()}}":/w:ro -v "{{justfile_directory()}}/docs/firmware":/out python:3.12-slim bash -c "pip install -q --root-user-action=ignore littlefs-python==0.12.0 && python -I /w/tools/build_web_image.py /w/.uiflow/{{uiflow_asset}} /w /out '$(git describe --tags --always), $(date +%Y-%m-%d)'"
+
+# Serve docs/ on localhost (Web Serial needs a secure page, and localhost counts) to install a new
+# image from the page before it's published. Only docs/ is served; it stops itself after half an hour.
+web-page:
+    docker rm -f airpet-page >/dev/null 2>&1 || true
+    docker run -d --rm --name airpet-page -p 127.0.0.1:8766:8000 -v "{{justfile_directory()}}/docs":/srv:ro -w /srv python:3.13-slim timeout 1800 python -m http.server 8000 >/dev/null
+    sleep 1
+    open http://localhost:8766/#install

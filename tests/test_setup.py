@@ -9,14 +9,6 @@ def check(cond, msg):
 
 # the form
 check(setup.parse_form("a=1&b=hello+world&c=%21%40") == {"a": "1", "b": "hello world", "c": "!@"}, "form fields decode, with + and %XX")
-good = {"home": "Home", "home_pw": "pw", "phone": ""}
-got, why = setup.wifi_from(good)
-check(why is None and got["networks"] == [{"ssid": "Home", "password": "pw", "phone": False}] and got["api_base"] == "https://api.airawarelabs.com", "a filled-in Wi-Fi form becomes settings, production by default")
-got, why = setup.wifi_from(dict(good, phone=" Sams iPhone ", phone_pw="x"))
-check(got["networks"][1] == {"ssid": "Sams iPhone", "password": "x", "phone": True}, "a phone hotspot is a second network, flagged")
-got, why = setup.wifi_from(dict(good, home="", home_other="Other Net"))
-check(got["networks"][0]["ssid"] == "Other Net", "'Another network' uses the typed name")
-check(setup.wifi_from(dict(good, home=""))[1] == "Pick your home Wi-Fi.", "a missing Wi-Fi is refused with a reason")
 check(setup.code_from({"code": " 048213 "}) == ("048213", None) and setup.code_from({"code": "12"})[1] and setup.code_from({"code": "abcdef"})[1], "the code must be six digits")
 
 # the wizard, one question a page
@@ -53,7 +45,7 @@ check(portal.phase == "form" and "password for Home" in body and "The password f
 network.WLAN.connected = True; network.WLAN.joinable = None
 post("/password", "pw=secret")
 portal._join()
-check(portal.phase == "wifi_ok" and portal.wifi["networks"][0]["password"] == "secret" and p.api_base == "https://api.airawarelabs.com", "joined: the Wi-Fi is worth keeping, on the real servers")
+check(portal.phase == "wifi_ok" and portal.wifi["networks"][0]["password"] == "secret" and p.api_base == "https://api.example" and portal.wifi["api_base"] == "https://api.example", "joined: the Wi-Fi is worth keeping, on the servers it was already on")
 check(portal.sta_url == "http://10.0.0.2/" and portal.ap is None, "... it knows its address on the home Wi-Fi and has closed its own network, so the phone goes home")
 st, body = get("/")
 check("Wi-Fi joined! Shall I use your phone" in body and "Maximise Compatibility" in body and 'href="/phone?skip=1"' in body, "step 2 asks about the phone, explains why, and can be skipped")
@@ -102,7 +94,7 @@ check(json.loads(api("/api/setup", {"networks": [], "code": "048213"})[1])["erro
 check(json.loads(api("/api/setup", {"networks": [{"ssid": "Home", "password": "pw"}], "code": "12"})[1])["error"] == "bad_code", "... and a six-digit code")
 check(portal.respond("POST /api/setup HTTP/1.1\r\n\r\nnot json")[0] == "400 Bad Request", "... and JSON")
 st, body = api("/api/setup", {"networks": [{"ssid": "Home", "password": "pw"}, {"ssid": "Phone", "password": "x", "phone": True}], "code": "048213", "environment": "staging"})
-check(st == "202 Accepted" and json.loads(body) == {"status": "joining"} and portal.phase == "joining" and portal.by_app and portal.pending["code"] == "048213" and portal.pending["api_base"] == "https://api.airawarelabs.com", "a good setup starts the join with the code in hand; an environment it doesn't know means the real servers")
+check(st == "202 Accepted" and json.loads(body) == {"status": "joining"} and portal.phase == "joining" and portal.by_app and portal.pending["code"] == "048213" and portal.pending["api_base"] == "https://api.example" and portal.pending["pair_scheme"] == "airtrack://", "a good setup starts the join with the code in hand, on the servers it is on whatever environment the app names")
 check(json.loads(api("/api/setup", {"networks": [{"ssid": "Home"}], "code": "111111"})[1])["error"] == "busy", "... and a second one meanwhile is refused")
 network.WLAN.connected = True
 requests2.queue.append(requests2.Resp(201, {"token": "aapk_tst_app"}))

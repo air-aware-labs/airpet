@@ -69,9 +69,10 @@ Plain HTTP on the device's network, at its gateway address (usually `192.168.4.1
 - `code` is a six-digit pairing code the app minted with `POST /v1/connections/pairing-code`
   for the scopes the device needs (`aq:read` for AirPet). Codes live about a
   minute and are single-use, so the app mints one just before this request.
-- `environment` is `pdn`, the default (`production` is read as `pdn`, the older
-  spelling); a device may also accept
-  `api_base` and `pair_scheme` outright.
+- `environment` names the app's servers. AirPet ignores it and stays on the servers it
+  is set to (the real ones unless its `config.py` names others), so a code minted by
+  another environment's app fails as `bad_code`. A device may also accept `api_base` and
+  `pair_scheme` outright.
 
 Replies `202 {"status": "joining"}`, or `400` with `{"error": "no_network" | "bad_code" |
 "bad_json", "message": "..."}`, or `409 {"error": "busy"}` if a setup is already in

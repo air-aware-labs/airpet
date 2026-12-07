@@ -38,3 +38,6 @@ sniffs.html
 
 # UIFlow2, downloaded by just web-image
 .uiflow/
+
+# The installer image, built by just web-image; releases carry it, the page fetches the latest
+docs/firmware/

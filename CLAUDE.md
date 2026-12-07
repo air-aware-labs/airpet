@@ -120,9 +120,11 @@ tests, and the body file only wires it up.
 
 ## The API, as AirPet uses it
 
-- **Servers.** `settings.ENVIRONMENTS` has one, `pdn`, the real AirTrack servers. An
-  explicit `API_BASE` / `PAIR_SCHEME` in `config.py` points it at a server of your own.
-  Order: `API_BASE`, then what setup saved, then `pdn`.
+- **Servers.** `settings.SERVERS` is the real AirTrack servers, the only ones it knows by
+  name. `API_BASE` / `PAIR_SCHEME` in `config.py` point it at others (a test server of
+  your own). Order: `API_BASE`, then what setup saved, then `settings.SERVERS`. Setup
+  keeps the servers the stick is on and ignores the app's `environment`, so a stick set
+  to a test server can be set up from that server's build of the app.
 - **Pairing.** The app mints a six-digit pairing code (`POST /v1/connections/pairing-code`,
   one minute, single use, needs Premium). The device redeems it, unauthenticated, with
   `POST /v1/connections/token {code, name}` and keeps the token. In setup mode the app
@@ -183,5 +185,8 @@ Copycat, into memory, for that game: never written, logged or sent.
   code; `just run` runs from the folder with nothing copied; `just logs` attaches;
   `just wipe-state` resets the device; `just power-report` fetches the battery log;
   `just sniff-map` draws where the sniffs were.
+- **Releasing:** "Releasing" in the README. A version tag (`v1.2.0`) builds the image in
+  `.github/workflows/release.yml`, makes the GitHub release and publishes the page with it;
+  `pages.yml` republishes the page when `docs/` changes. The image is never committed.
 - **Everything else in Docker:** tests, sound preparation, sprite squeezing. Headless
   Chrome renders sprites.

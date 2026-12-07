@@ -47,7 +47,6 @@ def setup_link(scheme, networks=()):
     return link
 HOSTNAME = "airpet"                                  # airpet.local, where the firmware advertises it
 JOIN_S   = 12                                           # seconds it gives a home network to answer
-from settings import ENVIRONMENTS, DEFAULT_ENV, env_of   # the servers, by name
 
 HEAD = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up AirPet</title><style>
@@ -108,18 +107,6 @@ def _note(note):
 
 def _escape(s):
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
-
-def wifi_from(form):
-    """What the Wi-Fi page asks for, as settings, or (None, why) if it won't do."""
-    home = (form.get("home") or "").strip() or (form.get("home_other") or "").strip()
-    if not home:
-        return None, "Pick your home Wi-Fi."
-    networks = [{"ssid": home, "password": form.get("home_pw") or "", "phone": False}]
-    phone = (form.get("phone") or "").strip()
-    if phone:
-        networks.append({"ssid": phone, "password": form.get("phone_pw") or "", "phone": True})
-    api_base, scheme = ENVIRONMENTS[DEFAULT_ENV]
-    return {"networks": networks, "api_base": api_base, "pair_scheme": scheme}, None
 
 def code_from(form):
     code = (form.get("code") or "").strip()
@@ -324,8 +311,7 @@ class Portal:
             if self.phase in ("joining", "redeeming"):
                 return "200 OK", self.wait_page()
             self.pending = {"networks": [{"ssid": self.draft["home"], "password": self.draft["home_pw"], "phone": False}],
-                            "api_base": ENVIRONMENTS[DEFAULT_ENV][0],
-                            "pair_scheme": ENVIRONMENTS[DEFAULT_ENV][1]}
+                            "api_base": self.link.api_base, "pair_scheme": self.link.pair_scheme}
             self.why, self.phase, self.finished_at = "", "joining", None
             return "200 OK", self.wait_page()
         if self.phase == "form":
@@ -403,8 +389,9 @@ class Portal:
             code = str(want.get("code") or "").strip()
             if not (len(code) == 6 and code.isdigit()):
                 return reply("400 Bad Request", {"error": "bad_code", "message": "The pairing code is six digits."})
-            env = env_of(want.get("environment"))         # "production" is still understood
-            api_base, scheme = ENVIRONMENTS[env]
+            # the servers it is already on (config.py's API_BASE, else what setup saved, else the real
+            # ones), not the app's "environment": a stick only knows the real servers by name
+            api_base, scheme = self.link.api_base, self.link.pair_scheme
             self.pending = {"networks": networks, "code": code, "api_base": str(want.get("api_base") or api_base), "pair_scheme": str(want.get("pair_scheme") or scheme)}
             self.draft = {"home": networks[0]["ssid"], "phone": ""}
             self.by_app, self.why, self.fail_code, self.phase = True, "", None, "joining"

@@ -248,7 +248,7 @@ def wifi_note(link):
 
 # ---- settings: config.py (git-ignored: it holds secrets) with UIFlow's saved Wi-Fi as a fallback ----
 def load_config():
-    api_base, pair_scheme = settings.ENVIRONMENTS[settings.DEFAULT_ENV]
+    api_base, pair_scheme = settings.SERVERS
     cfg = {"ssid": "", "password": "", "api_base": api_base, "pair_scheme": pair_scheme, "token": None, "home": None,
            "transport": pulse.WIFI, "apn": None, "fake": None, "networks": [], "from_file": False,
            "demo_trip": False}
