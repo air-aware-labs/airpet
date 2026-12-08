@@ -82,7 +82,10 @@ posthog.init("phc_sfHLQ7c4cUFnGTuy3WgbAqSQahgbcHmSnbcLjbzd89w4", {
   .hero h1 { margin-bottom: .2em; }
   .slogan { font-size: clamp(1.25rem, 3vw, 1.6rem); font-weight: 700; color: #CDEFFC; margin: 0 0 .7em; }
   .hero .lead { font-size: 1.2rem; max-width: 34em; }
-  .hero .sprite { max-width: 260px; margin: 0 auto; }
+  /* a real photo shows it is a thing you hold, not an app; the live dog keeps it playful */
+  .hero-art { position: relative; max-width: 400px; margin-left: auto; padding-left: 60px; }
+  .hero-art .photo { display: block; width: 100%; height: auto; border-radius: 26px; background: #E4F1FA; transform: rotate(3deg);
+                     box-shadow: 0 0 0 6px #fff, 0 22px 40px rgba(0, 25, 60, .45); }
   .cta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 8px; }
   .btn { display: inline-block; background: var(--orange-text); color: #fff; font: 700 18px/1 Figtree, sans-serif; padding: 14px 24px;
          border-radius: 999px; text-decoration: none; border: 0; cursor: pointer; }
@@ -166,7 +169,9 @@ posthog.init("phc_sfHLQ7c4cUFnGTuy3WgbAqSQahgbcHmSnbcLjbzd89w4", {
   .store { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 0; }
   .store img { display: block; height: 44px; width: auto; }
   .store img.gp { height: 66px; margin: -11px -10px; }   /* Google's badge carries its own clear space */
-  .hearts.hero-pet { width: 100%; max-width: 260px; margin: 0 auto; }
+  .hearts.hero-pet { position: absolute; left: 0; bottom: -18px; width: 132px; max-width: none; margin: 0; transform: rotate(-4deg);
+                     background: #fff; padding: 6px; border-radius: 24px; box-shadow: 0 12px 30px rgba(0, 30, 70, .4); }
+  .hearts.hero-pet .sprite { border-radius: 19px; }
   .hero-pet i { display: none; }
   .hero-pet.on i { display: block; }
   .screen { display: block; width: 100%; max-width: 170px; aspect-ratio: 135 / 240; margin: 0 auto 14px; border-radius: 18px;
@@ -180,6 +185,9 @@ posthog.init("phc_sfHLQ7c4cUFnGTuy3WgbAqSQahgbcHmSnbcLjbzd89w4", {
 
   @media (max-width: 760px) {
     .hero .wrap, .stick-row, .menu-row, .install { grid-template-columns: 1fr; }
+    .hero-art { max-width: 320px; margin: 8px auto 20px; padding-left: 50px; }
+    .hearts.hero-pet { width: 104px; padding: 5px; border-radius: 20px; }
+    .hearts.hero-pet .sprite { border-radius: 16px; }
     .moods { grid-template-columns: repeat(3, 1fr); }
     .finds { grid-template-columns: repeat(4, 1fr); }
     .grid.three { grid-template-columns: repeat(2, 1fr); }
@@ -226,7 +234,10 @@ posthog.init("phc_sfHLQ7c4cUFnGTuy3WgbAqSQahgbcHmSnbcLjbzd89w4", {
       <p class="lead">A little dog on your keyring who can smell the air. When the air is clean, your AirPet is full of beans. When it isn't, your AirPet feels it too, and helps you find somewhere fresher.</p>
       <div class="cta"><a class="btn" href="#get">Make your own</a><a href="#start">How to play</a></div>
     </div>
-    <div class="hearts hero-pet"><img class="sprite" alt="An AirPet, a fluffy orange Shiba Inu dog, blinking and wagging, and now and then cuddled with hearts rising" data-frames="happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*6,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2" data-ms="160" src="img/happy/base.png"><i></i><i></i><i></i></div>
+    <div class="hero-art">
+      <img class="photo" src="img/hero-photo.webp" width="700" height="689" alt="AirPet on an M5Stack StickS3, held between finger and thumb, saying: Ooh, lovely fresh air!">
+      <div class="hearts hero-pet"><img class="sprite" alt="An AirPet, a fluffy orange Shiba Inu dog, blinking and wagging, and now and then cuddled with hearts rising" data-frames="happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*8,happy/blink,happy/base*6,happy/wag_up,happy/wag_dn,happy/wag_up,happy/wag_dn,happy/base*6,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2,happy/joy_up!*2,happy/joy_dn!*2" data-ms="160" src="img/happy/base.png"><i></i><i></i><i></i></div>
+    </div>
   </div>
 </div>
 
