@@ -578,8 +578,16 @@ class Portal:
         self.job, self.finished_at = None, None
         if self.wifi and self.link.online() and not self.by_app:
             self.phase = "wifi_ok"
-        else:
-            self.phase, self.pending = "form", None
+            return
+        if self.wifi and self.link.online():
+            # joined, but the attempt failed after: let go. Left joined (EE WiFi, 19 Dec 2026),
+            # phones couldn't join its own network until it restarted
+            try:
+                self.link.wlan.disconnect()
+            except OSError:
+                pass
+        self.wifi = None
+        self.phase, self.pending = "form", None
 
     def kick(self):
         """Bring the phone's sign-in sheet back: drop the network for a moment so phones

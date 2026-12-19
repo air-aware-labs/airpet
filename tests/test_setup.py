@@ -136,7 +136,10 @@ for code in (200, 302, 511):
     while portal9.phase == "redeeming": portal9._redeem()
     status = json.loads(portal9.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])
     check(status["code"] == "offline" and "sign-in page" in status["reason"], "a %d page that isn't AirTrack's: it can't reach AirTrack, not \"AirTrack said no\": %s" % (code, status["reason"]))
+network.WLAN.connected = True; network.WLAN.disconnect_calls = 0
 portal9.retry()
+check(network.WLAN.disconnect_calls == 1 and not network.WLAN.connected, "... and it lets go of the network it joined: left on it, phones couldn't join its own")
+network.WLAN.connected = True
 check(portal9.phase == "form" and portal9.pending is None, "set up by the app, a failure after joining goes back to the QR, not the code page nobody will fill in")
 check(setup.setup_link("airtrack://") == "airtrack://setup/AirPet?h=1", "the QR on its screen is the app's setup deep link, saying it can use a hotspot")
 check(setup.setup_link("airtrack://", ["Home", "Next door", "AirPet", "Home"]) == "airtrack://setup/AirPet?h=1&n=Home,Next%20door", "... carrying the networks it can see, its own and repeats left out")
