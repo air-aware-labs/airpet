@@ -95,7 +95,15 @@ it went.
 `wifi_bad_password`, `wifi_timeout`, `code_expired` (expired or already used),
 `offline` (joined the Wi-Fi but can't reach AirTrack), `refused`.
 
-Joining can block a small device for ten seconds or more, during which it may not
+A failed join also carries `detail`, for diagnosis, never for the user:
+`{"status": 204, "tries": 2, "seen": true, "rssi": -64, "channel": 6, "auth": 3}`.
+`status` is the radio's own code, `tries` the attempts made (a timeout is tried once
+more, for longer), and `seen` whether a scan straight after found the network; if it
+did, its strongest signal in dBm, channel and security code (ESP-IDF's `wifi_auth_mode_t`).
+It never holds the network's name. `reason` says only what the device knows: a timeout is
+never called a wrong password.
+
+Joining can block a small device for up to a minute, during which it may not
 answer; the app should keep polling for a minute before giving up. Joining also moves
 the device's own network onto the home network's channel, which can drop the phone for
 a moment; the app should expect a reconnect.

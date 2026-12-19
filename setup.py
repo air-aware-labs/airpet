@@ -47,6 +47,24 @@ def setup_link(scheme, networks=()):
     return link
 HOSTNAME = "airpet"                                  # airpet.local, where the firmware advertises it
 JOIN_S   = 12                                           # seconds it gives a home network to answer
+JOIN_AGAIN_S = 20                                       # ... and once more, longer, when the first try got no clear answer
+WEAK_DBM = -80                                          # a network this faint or fainter is too weak to rely on
+AUTH_ENTERPRISE = 5                                     # the scan's security code for WPA2-Enterprise: a username as well, which setup can't ask for
+
+
+def failure_words(code, ssid, seen, name="AirPet"):
+    """What to say when the home Wi-Fi wouldn't have it. Says only what it knows: a timeout
+    is not called a wrong password, though one can look like that."""
+    if code == "wifi_not_found":
+        # name the network: a misspelt name is the commonest reason it can't find it
+        return "Can't find a Wi-Fi network called \"%s\". Check the spelling: capitals count." % ssid
+    if code == "wifi_bad_password":
+        return "The password for \"%s\" doesn't work." % ssid
+    if seen and seen.get("auth") == AUTH_ENTERPRISE:
+        return "\"%s\" needs a username as well as a password, which %s can't use." % (ssid, name)
+    if seen and seen.get("rssi") is not None and seen["rssi"] <= WEAK_DBM:
+        return "The signal from \"%s\" is weak here. Move %s nearer the router and try again." % (ssid, name)
+    return "\"%s\" isn't answering. Move %s nearer the router and try again." % (ssid, name)
 
 HEAD = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up AirPet</title><style>
@@ -135,6 +153,10 @@ class Portal:
         self.version = ""             # the firmware version, for /api/info
         self.why = ""                 # what went wrong, for the page and the screen
         self.fail_code = None         # ... and as a code for the app: wifi_not_found, wifi_bad_password, wifi_timeout, code_expired, offline, refused
+        self.fail_detail = None       # ... and what the radio and a scan said, for the logs and the app (no names)
+        self.tries = 0                # join attempts in the last try
+        self.resting = False          # its own network closed to save the battery until a button wakes it
+        self.last_request = None      # when a phone last asked it anything, on the loop's clock
         self.release = False          # the app has said it's done
         self.pending = None           # the settings being tried
         self.result = None            # the settings to keep, once it all worked
@@ -147,10 +169,28 @@ class Portal:
     # ---- the network side ----
     def open(self):
         try:
-            try:
-                network.hostname(HOSTNAME)        # airpet.local, if this build does mDNS
-            except Exception:
-                pass
+            network.hostname(HOSTNAME)            # airpet.local, if this build does mDNS
+        except Exception:
+            pass
+        self._ap_on()
+        self.http = self._listen(socket.SOCK_STREAM, 80)
+        self.dns = self._listen(socket.SOCK_DGRAM, 53)
+
+    def rest(self):
+        """Close its own network while nobody is using it: it costs more battery than anything
+        else in setup. The listeners stay, so wake() is all it takes to carry on."""
+        if self.ap is not None:
+            self._ap_off()
+            self.resting = True
+
+    def wake(self, now):
+        if self.resting:
+            self.resting = False
+            self._ap_on()
+            self.last_request = now   # a fresh wait before it can rest again
+
+    def _ap_on(self):
+        try:
             self.ap = network.WLAN(network.AP_IF)
             self.ap.active(True)
             self.ap.config(essid=AP_NAME, authmode=0)        # open: it lives a minute and carries no secret of its own
@@ -161,8 +201,6 @@ class Portal:
         except Exception as e:
             print("setup: no access point:", e)
             self.ap = None
-        self.http = self._listen(socket.SOCK_STREAM, 80)
-        self.dns = self._listen(socket.SOCK_DGRAM, 53)
 
     def _listen(self, kind, port):
         try:
@@ -213,7 +251,8 @@ class Portal:
         """One turn: answer a DNS question, serve a request, step the join or the
         redeem. Returns True while setup is still going."""
         self._serve_dns()
-        self._serve_http()
+        if self._serve_http():
+            self.last_request = now
         if self.phase == "joining":
             # the join blocks for seconds: give the screen one tick to say "Joining..." first
             if self._join_shown:
@@ -249,12 +288,13 @@ class Portal:
                 pass
 
     def _serve_http(self):
+        """Answer one waiting request, if there is one. True if a phone asked anything."""
         if self.http is None:
-            return
+            return False
         try:
             conn, _ = self.http.accept()
         except OSError:
-            return
+            return False
         try:
             conn.settimeout(1.5)
             raw = conn.recv(2048)
@@ -275,6 +315,7 @@ class Portal:
                 conn.close()
             except Exception:
                 pass
+        return True
 
     # ---- the deciding part: a request in, (status, html) out ----
     # A wizard, one question a page: which Wi-Fi, its password, (joins), the phone's
@@ -369,6 +410,8 @@ class Portal:
             if self.phase == "failed":
                 data["reason"] = self.why
                 data["code"] = self.fail_code
+                if self.fail_detail:
+                    data["detail"] = self.fail_detail
             return reply("200 OK", data)
         if path == "/api/setup" and method == "POST":
             try:
@@ -448,7 +491,7 @@ class Portal:
 
     def wait_page(self):
         if self.phase == "joining":
-            return WAIT % {"title": "Joining %s..." % _escape(self.pending["networks"][0]["ssid"]), "line": "A few seconds."}
+            return WAIT % {"title": "Joining %s..." % _escape(self.pending["networks"][0]["ssid"]), "line": "Up to a minute."}
         if self.phase == "wifi_ok":
             return self.code_page() if "phone" in self.draft else self.phone_page()
         if self.phase == "redeeming":
@@ -461,9 +504,16 @@ class Portal:
 
     # ---- after Save ----
     def _join(self):
-        # joining blocks for up to JOIN_S: the page says so, and nothing else is happening
+        # joining blocks for up to JOIN_S + JOIN_AGAIN_S: the page says so, and nothing else is happening
         home = self.pending["networks"][0]
-        if self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_S, rejoin=True):   # afresh: a wrong password must show
+        self.fail_detail = None
+        joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_S, rejoin=True)   # afresh: a wrong password must show
+        self.tries = 1
+        if not joined and self.link.wifi_problem not in ("wifi_not_found", "wifi_bad_password"):
+            # no clear answer: some routers (mesh, slow DHCP) need longer, so give it one more go
+            self.tries = 2
+            joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_AGAIN_S, rejoin=True)
+        if joined:
             self.link.api_base = self.pending["api_base"].rstrip("/")
             self.link.pair_scheme = self.pending["pair_scheme"]
             self.wifi = dict(self.pending)        # worth keeping even if the pairing is abandoned
@@ -485,10 +535,11 @@ class Portal:
             self.phase = "wifi_ok"
         else:
             self.fail_code = self.link.wifi_problem or "wifi_timeout"
-            # name the network: a misspelt name is the commonest reason it can't find it
-            self.why = {"wifi_not_found": "Can't find a Wi-Fi network called \"%s\". Check the spelling: capitals count." % home["ssid"],
-                        "wifi_bad_password": "The password for \"%s\" doesn't work." % home["ssid"]}.get(
-                self.link.wifi_problem, "\"%s\" isn't answering." % home["ssid"])
+            seen = self.link.look_for(home["ssid"])
+            self.fail_detail = {"status": self.link.wifi_status, "tries": self.tries, "seen": seen is not None}
+            if seen:
+                self.fail_detail.update(seen)
+            self.why = failure_words(self.fail_code, home["ssid"], seen, self.name)
             self.phase = "failed"
 
     def _redeem(self):

@@ -180,6 +180,7 @@ class Pulse:
         self.resting = False                  # the radio switched off on purpose (see radio_off)
         self._last_scan = None                # (ticks, raw scan): a join's scan, reused by a sniff moments later
         self.tx_power = None                  # dBm cap to re-apply whenever the radio comes up, or None
+        self.wifi_status = None               # the radio's own status code when the last join failed, for the logs
         # fake: None/False = real air. True = the built-in walk through the bands. A
         # number = always that score. A list or tuple = those scores, round and round.
         if fake is True:
@@ -267,7 +268,7 @@ class Pulse:
         says why (WIFI_NOT_FOUND / WIFI_BAD_PASSWORD / WIFI_TIMEOUT / WIFI_NOT_SET) so the
         creature can say something more useful than "no Wi-Fi". rejoin=True joins afresh
         even if it's already on that network: setup does, so a wrong password shows."""
-        self.wifi_problem = None
+        self.wifi_problem = self.wifi_status = None
         self.radio_up()
         if self.wlan.isconnected() and not rejoin and self._on(ssid):
             return True
@@ -395,6 +396,23 @@ class Pulse:
             self._last_scan = (time.ticks_ms(), self._last_scan[1])
         return False
 
+    def look_for(self, ssid):
+        """What a fresh scan says of one network: its strongest signal (dBm), channel and
+        security code, or None if it isn't there. Only 2.4 GHz shows: the radio has no other."""
+        best = None
+        try:
+            self.radio_up()
+            for ap in self.wlan.scan():
+                try:
+                    name = ap[0].decode() if isinstance(ap[0], bytes) else str(ap[0])
+                except Exception:
+                    continue
+                if name == ssid and (best is None or ap[3] > best["rssi"]):
+                    best = {"rssi": ap[3], "channel": ap[2], "auth": ap[4]}
+        except OSError as e:
+            print("pulse: scan failed:", e)
+        return best
+
     def scan_names(self):
         """The Wi-Fi networks in range by name, strongest first, for the setup page."""
         seen = {}
@@ -458,7 +476,7 @@ class Pulse:
         # ESP32 station statuses: 201 = no AP with that name (SSIDs are case-sensitive,
         # and the radio is 2.4 GHz only), 202 = wrong password.
         try:
-            status = self.wlan.status()
+            status = self.wifi_status = self.wlan.status()
         except Exception:
             return WIFI_TIMEOUT
         if status == 201:
