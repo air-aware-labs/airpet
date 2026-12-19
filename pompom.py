@@ -565,7 +565,7 @@ def main():
                 close_setup()
                 next_poll = now
                 show()
-            elif portal is not None and portal.phase == "failed" and time.ticks_diff(now, portal.finished_at) >= 20000:
+            elif portal is not None and portal.phase == "failed" and portal.finished_at is not None and time.ticks_diff(now, portal.finished_at) >= 20000:
                 portal.retry()            # the page went back to the form by itself; so does the screen
             time.sleep_ms(20)
             continue

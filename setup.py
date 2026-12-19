@@ -49,10 +49,11 @@ HOSTNAME = "airpet"                                  # airpet.local, where the f
 JOIN_S   = 12                                           # seconds it gives a home network to answer
 JOIN_AGAIN_S = 20                                       # ... and once more, longer, when the first try got no clear answer
 WEAK_DBM = -80                                          # a network this faint or fainter is too weak to rely on
+AUTH_OPEN = 0                                           # the scan's security code for an open network
 AUTH_ENTERPRISE = 5                                     # the scan's security code for WPA2-Enterprise: a username as well, which setup can't ask for
 
 
-def failure_words(code, ssid, seen, name="AirPet"):
+def failure_words(code, ssid, seen, name="AirPet", password=""):
     """What to say when the home Wi-Fi wouldn't have it. Says only what it knows: a timeout
     is not called a wrong password, though one can look like that."""
     if code == "wifi_not_found":
@@ -60,6 +61,10 @@ def failure_words(code, ssid, seen, name="AirPet"):
         return "Can't find a Wi-Fi network called \"%s\". Check the spelling: capitals count." % ssid
     if code == "wifi_bad_password":
         return "The password for \"%s\" doesn't work." % ssid
+    if seen and seen.get("auth") == AUTH_OPEN and password:
+        return "\"%s\" is an open network with no password. Leave the password empty and try again." % ssid
+    if code == "wifi_security":
+        return "\"%s\" uses a kind of security %s can't join." % (ssid, name)
     if seen and seen.get("auth") == AUTH_ENTERPRISE:
         return "\"%s\" needs a username as well as a password, which %s can't use." % (ssid, name)
     if seen and seen.get("rssi") is not None and seen["rssi"] <= WEAK_DBM:
@@ -253,16 +258,20 @@ class Portal:
         self._serve_dns()
         if self._serve_http():
             self.last_request = now
+        blocked = False
         if self.phase == "joining":
             # the join blocks for seconds: give the screen one tick to say "Joining..." first
             if self._join_shown:
                 self._join_shown = False
                 self._join()
+                blocked = True
             else:
                 self._join_shown = True
         elif self.phase == "redeeming":
             self._redeem()
-        if self.phase in ("done", "failed") and self.finished_at is None:
+        # after a join, `now` is up to a minute old: the end is timed from the next tick, or the
+        # failure was gone before the app could read it (19 Dec 2026)
+        if self.phase in ("done", "failed") and self.finished_at is None and not blocked:
             self.finished_at = now
         if self.phase == "done" and self.by_app and not self.release:
             try:
@@ -509,7 +518,7 @@ class Portal:
         self.fail_detail = None
         joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_S, rejoin=True)   # afresh: a wrong password must show
         self.tries = 1
-        if not joined and self.link.wifi_problem not in ("wifi_not_found", "wifi_bad_password"):
+        if not joined and self.link.wifi_problem not in ("wifi_not_found", "wifi_bad_password", "wifi_security"):
             # no clear answer: some routers (mesh, slow DHCP) need longer, so give it one more go
             self.tries = 2
             joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_AGAIN_S, rejoin=True)
@@ -539,7 +548,7 @@ class Portal:
             self.fail_detail = {"status": self.link.wifi_status, "tries": self.tries, "seen": seen is not None}
             if seen:
                 self.fail_detail.update(seen)
-            self.why = failure_words(self.fail_code, home["ssid"], seen, self.name)
+            self.why = failure_words(self.fail_code, home["ssid"], seen, self.name, home["password"])
             self.phase = "failed"
 
     def _redeem(self):

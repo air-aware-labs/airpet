@@ -199,6 +199,18 @@ _, status = failed_join("17CR", 204, [])
 check(status["detail"] == {"status": 204, "tries": 2, "seen": False}, "gone from a scan after: it says so: %s" % status["detail"])
 _, status = failed_join("17CR", 202, scan)
 check(network.WLAN.connect_calls == 1 and status["code"] == "wifi_bad_password", "a clear answer (wrong password) isn't tried again")
+_, status = failed_join("EE WiFi", 210, [(b"EE WiFi", b"\x01", 1, -71, 0, False)])
+check(network.WLAN.connect_calls == 1 and status["code"] == "wifi_security" and "open network" in status["reason"],
+      "no network with security it can match (210) is a clear answer too, and an open one given a password says so: %s" % status["reason"])
+_, status = failed_join("Odd", 211, [(b"Odd", b"\x01", 1, -60, 8, False)])
+check(status["code"] == "wifi_security" and "kind of security" in status["reason"], "... and any other mismatch: %s" % status["reason"])
+# the failure is timed from after the join, which blocked: else it was gone before the app could read it
+portal8, _ = failed_join("17CR", 204, [])
+portal8.phase, portal8.finished_at, portal8._join_shown = "joining", None, True
+portal8.tick(1000)
+check(portal8.phase == "failed" and portal8.finished_at is None, "the tick a join ran in doesn't start the failure's clock: its `now` is from before the join")
+portal8.tick(40000)
+check(portal8.finished_at == 40000, "... the next tick does")
 setup.JOIN_S, setup.JOIN_AGAIN_S = join_s, again_s
 network.WLAN.connected, network.WLAN.ssid, network.WLAN.joinable, network.WLAN.status_code, network.WLAN.scan_result = True, "test-net", None, 1010, scan
 

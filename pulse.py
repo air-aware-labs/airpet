@@ -66,6 +66,7 @@ WIFI_NOT_SET      = "wifi_not_set"       # no SSID in config.py or UIFlow's NVS
 WIFI_NOT_FOUND    = "wifi_not_found"     # no network of that name in range
 WIFI_BAD_PASSWORD = "wifi_bad_password"
 WIFI_TIMEOUT      = "wifi_timeout"
+WIFI_SECURITY     = "wifi_security"      # found, but not with security it can match (an open network given a password, say)
 
 
 def _fake_forecast(day):
@@ -474,7 +475,8 @@ class Pulse:
 
     def _why_not(self):
         # ESP32 station statuses: 201 = no AP with that name (SSIDs are case-sensitive,
-        # and the radio is 2.4 GHz only), 202 = wrong password.
+        # and the radio is 2.4 GHz only), 202 = wrong password, 210/211 = none with security
+        # it can match.
         try:
             status = self.wifi_status = self.wlan.status()
         except Exception:
@@ -483,6 +485,8 @@ class Pulse:
             return WIFI_NOT_FOUND
         if status == 202:
             return WIFI_BAD_PASSWORD
+        if status in (210, 211):
+            return WIFI_SECURITY
         return WIFI_TIMEOUT
 
     def modem_missing(self):

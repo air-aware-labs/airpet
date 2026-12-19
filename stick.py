@@ -1105,7 +1105,7 @@ class Pet:
             self.can_poll = True
             self.close_setup()
             self.next_poll = now
-        elif p.phase == "failed" and time.ticks_diff(now, p.finished_at) >= 20000:
+        elif p.phase == "failed" and p.finished_at is not None and time.ticks_diff(now, p.finished_at) >= 20000:
             p.retry()
         # waiting on the QR with nobody about: the screen goes off, then, a while later, its network
         # rests. The wait counts from the screen going off: someone who scanned the QR just before

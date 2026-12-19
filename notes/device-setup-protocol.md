@@ -92,7 +92,8 @@ it went.
 ```
 
 `reason` and `code` are present when `failed`. Codes: `wifi_not_found`,
-`wifi_bad_password`, `wifi_timeout`, `code_expired` (expired or already used),
+`wifi_bad_password`, `wifi_timeout`, `wifi_security` (found, but not with security it can
+match, such as an open network given a password), `code_expired` (expired or already used),
 `offline` (joined the Wi-Fi but can't reach AirTrack), `refused`.
 
 A failed join also carries `detail`, for diagnosis, never for the user:
