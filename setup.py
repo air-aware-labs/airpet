@@ -568,14 +568,15 @@ class Portal:
         else:
             self.fail_code = {"expired": "code_expired", "offline": "offline"}.get(status, "refused")
             self.why = {"expired": "That code has expired or been used. Get a fresh one from the app.",
-                        "offline": "Joined the Wi-Fi, but can't reach AirTrack from it."}.get(status, "AirTrack said no to that code.")
+                        "offline": "Joined the Wi-Fi, but can't reach AirTrack from it. Networks with a sign-in page won't work."}.get(status, "AirTrack said no to that code.")
             self.phase = "failed"
 
     def retry(self):
         """After a failure: back to the code page if the Wi-Fi is in, else to the form
-        (the page does this by itself too)."""
+        (the page does this by itself too). Set up by the app, always the form: the app has
+        gone, and nothing would ever bring the code page a code."""
         self.job, self.finished_at = None, None
-        if self.wifi and self.link.online():
+        if self.wifi and self.link.online() and not self.by_app:
             self.phase = "wifi_ok"
         else:
             self.phase, self.pending = "form", None

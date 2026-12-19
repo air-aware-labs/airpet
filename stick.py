@@ -246,8 +246,10 @@ def setup_note(portal):
     """A setup phase for the day log; a failed join says what the radio and a scan found,
     never the network's name."""
     d = portal.fail_detail
-    if portal.phase != "failed" or not d:
+    if portal.phase != "failed":
         return portal.phase
+    if not d:
+        return "failed %s" % portal.fail_code      # after the join: pairing's own code
     found = "rssi=%s ch=%s auth=%s" % (d.get("rssi"), d.get("channel"), d.get("auth")) if d.get("seen") else "not seen"
     return "failed %s status=%s tries=%s %s" % (portal.fail_code, d.get("status"), d.get("tries"), found)
 

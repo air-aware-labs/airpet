@@ -455,8 +455,14 @@ class Pulse:
             print("pulse: redeem failed:", e)
             return "offline", None
         try:
+            try:
+                body = r.json() or {}
+            except Exception:
+                # not AirTrack's JSON: a network's sign-in page answering in its place (19 Dec 2026)
+                print("pulse: redeem got a page that isn't AirTrack's:", r.status_code)
+                return "offline", None
             if r.status_code in (200, 201):
-                token = (r.json() or {}).get("token")
+                token = body.get("token")
                 if token:
                     self.token = token            # the settings file keeps it; the caller saves
                     return "ok", token
