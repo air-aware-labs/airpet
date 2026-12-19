@@ -136,9 +136,16 @@ for code in (200, 302, 511):
     while portal9.phase == "redeeming": portal9._redeem()
     status = json.loads(portal9.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])
     check(status["code"] == "offline" and "sign-in page" in status["reason"], "a %d page that isn't AirTrack's: it can't reach AirTrack, not \"AirTrack said no\": %s" % (code, status["reason"]))
+check(("config", {"pm": network.WLAN.PM_POWERSAVE}) not in network.ap_calls, "a setup join leaves power save off: its own network must stay responsive")
 network.WLAN.connected = True; network.WLAN.disconnect_calls = 0
+network.ap_calls[:] = []; network.sta_calls[:] = []
+p.tx_power = 15
 portal9.retry()
-check(network.WLAN.disconnect_calls == 1 and not network.WLAN.connected, "... and it lets go of the network it joined: left on it, phones couldn't join its own")
+check(network.WLAN.disconnect_calls == 1 and not network.WLAN.connected and ("active", False) in network.sta_calls,
+      "... and after a failure it does what a restart does: the station side off (left on EE WiFi, phones couldn't join its own)")
+check(("active", True) in network.ap_calls and ("config", {"essid": "AirPet", "authmode": 0}) in network.ap_calls
+      and ("config", {"txpower": 15}) in network.ap_calls and portal9.ap is not None, "... and its own network afresh, at the capped power")
+p.tx_power = None
 network.WLAN.connected = True
 check(portal9.phase == "form" and portal9.pending is None, "set up by the app, a failure after joining goes back to the QR, not the code page nobody will fill in")
 check(setup.setup_link("airtrack://") == "airtrack://setup/AirPet?h=1", "the QR on its screen is the app's setup deep link, saying it can use a hotspot")

@@ -264,11 +264,13 @@ class Pulse:
         except Exception:
             return True
 
-    def connect(self, ssid, password, timeout_s=15, rejoin=False):
+    def connect(self, ssid, password, timeout_s=15, rejoin=False, power_save=True):
         """Join Wi-Fi; returns True once connected to `ssid`. On failure, wifi_problem
         says why (WIFI_NOT_FOUND / WIFI_BAD_PASSWORD / WIFI_TIMEOUT / WIFI_NOT_SET) so the
         creature can say something more useful than "no Wi-Fi". rejoin=True joins afresh
-        even if it's already on that network: setup does, so a wrong password shows."""
+        even if it's already on that network: setup does, so a wrong password shows. Setup
+        also asks for no power save: a dozing radio may be why phones couldn't join its own
+        network after EE WiFi (19 Dec 2026)."""
         self.wifi_problem = self.wifi_status = None
         self.radio_up()
         if self.wlan.isconnected() and not rejoin and self._on(ssid):
@@ -307,7 +309,8 @@ class Pulse:
                     pass
                 return False
             time.sleep_ms(200)
-        self._power_save()
+        if power_save:
+            self._power_save()
         return True
 
     # ---- the radio itself ----

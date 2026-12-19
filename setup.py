@@ -199,6 +199,11 @@ class Portal:
             self.ap = network.WLAN(network.AP_IF)
             self.ap.active(True)
             self.ap.config(essid=AP_NAME, authmode=0)        # open: it lives a minute and carries no secret of its own
+            if self.link.tx_power is not None:
+                try:
+                    self.ap.config(txpower=self.link.tx_power)   # the body's cap: full power browned it out
+                except Exception as e:
+                    print("setup: couldn't cap the power:", e)
             try:
                 self.ap.ifconfig((AP_IP, "255.255.255.0", AP_IP, AP_IP))
             except Exception:
@@ -516,12 +521,12 @@ class Portal:
         # joining blocks for up to JOIN_S + JOIN_AGAIN_S: the page says so, and nothing else is happening
         home = self.pending["networks"][0]
         self.fail_detail = None
-        joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_S, rejoin=True)   # afresh: a wrong password must show
+        joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_S, rejoin=True, power_save=False)   # afresh: a wrong password must show
         self.tries = 1
         if not joined and self.link.wifi_problem not in ("wifi_not_found", "wifi_bad_password", "wifi_security"):
             # no clear answer: some routers (mesh, slow DHCP) need longer, so give it one more go
             self.tries = 2
-            joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_AGAIN_S, rejoin=True)
+            joined = self.link.connect(home["ssid"], home["password"], timeout_s=JOIN_AGAIN_S, rejoin=True, power_save=False)
         if joined:
             self.link.api_base = self.pending["api_base"].rstrip("/")
             self.link.pair_scheme = self.pending["pair_scheme"]
@@ -579,13 +584,14 @@ class Portal:
         if self.wifi and self.link.online() and not self.by_app:
             self.phase = "wifi_ok"
             return
-        if self.wifi and self.link.online():
-            # joined, but the attempt failed after: let go. Left joined (EE WiFi, 19 Dec 2026),
-            # phones couldn't join its own network until it restarted
-            try:
-                self.link.wlan.disconnect()
-            except OSError:
-                pass
+        if self.wifi:
+            # it joined, then the attempt failed. After EE WiFi (19 Dec 2026) phones couldn't
+            # join its own network until a restart, even once it had let go, so do what a
+            # restart does: the station side off (its address, DNS and power save go with
+            # it), and its own network afresh
+            self.link.radio_off()
+            self._ap_off()
+            self._ap_on()
         self.wifi = None
         self.phase, self.pending = "form", None
 
