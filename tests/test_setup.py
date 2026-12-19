@@ -144,7 +144,10 @@ portal9.retry()
 check(network.WLAN.disconnect_calls == 1 and not network.WLAN.connected and ("active", False) in network.sta_calls,
       "... and after a failure it does what a restart does: the station side off (left on EE WiFi, phones couldn't join its own)")
 check(("active", True) in network.ap_calls and ("config", {"essid": "AirPet", "authmode": 0}) in network.ap_calls
-      and ("config", {"txpower": 15}) in network.ap_calls and portal9.ap is not None, "... and its own network afresh, at the capped power")
+      and ("config", {"txpower": 15}) in network.ap_calls and portal9.ap is not None, "... and its own network reopened if the web wizard had closed it, at the capped power")
+network.ap_calls[:] = []; portal9.wifi = portal9.pending or {"ssid": "x", "password": ""}
+portal9.retry()
+check(("active", False) not in network.ap_calls and portal9.ap is not None, "... but an open one is left alone: restarting it threw off a phone already trying again")
 p.tx_power = None
 network.WLAN.connected = True
 check(portal9.phase == "form" and portal9.pending is None, "set up by the app, a failure after joining goes back to the QR, not the code page nobody will fill in")

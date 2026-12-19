@@ -585,13 +585,13 @@ class Portal:
             self.phase = "wifi_ok"
             return
         if self.wifi:
-            # it joined, then the attempt failed. After EE WiFi (19 Dec 2026) phones couldn't
-            # join its own network until a restart, even once it had let go, so do what a
-            # restart does: the station side off (its address, DNS and power save go with
-            # it), and its own network afresh
+            # it joined, then the attempt failed: the station side off, taking the address, DNS
+            # and power save it had (after EE WiFi, 19 Dec 2026, phones couldn't join its own
+            # network). Its own network is reopened only if the web wizard closed it: restarting
+            # it here threw off a phone already trying again.
             self.link.radio_off()
-            self._ap_off()
-            self._ap_on()
+            if self.ap is None:
+                self._ap_on()
         self.wifi = None
         self.phase, self.pending = "form", None
 
