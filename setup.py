@@ -278,6 +278,8 @@ class Portal:
         # failure was gone before the app could read it (19 Dec 2026)
         if self.phase in ("done", "failed") and self.finished_at is None and not blocked:
             self.finished_at = now
+        if self.phase == "failed" and self.by_app and self.wifi and self.joined() == 0:
+            self._let_go()        # the app has read the failure and gone: now no phone is dropped
         if self.phase == "done" and self.by_app and not self.release:
             try:
                 import time as _t
@@ -584,16 +586,19 @@ class Portal:
         if self.wifi and self.link.online() and not self.by_app:
             self.phase = "wifi_ok"
             return
-        if self.wifi:
-            # it joined, then the attempt failed: the station side off, taking the address, DNS
-            # and power save it had (after EE WiFi, 19 Dec 2026, phones couldn't join its own
-            # network). Its own network is reopened only if the web wizard closed it: restarting
-            # it here threw off a phone already trying again.
-            self.link.radio_off()
-            if self.ap is None:
-                self._ap_on()
-        self.wifi = None
+        if self.wifi and self.joined() == 0:
+            self._let_go()
+        if self.ap is None:
+            self._ap_on()         # the web wizard closed it once joined
+        self.wifi = None          # a phone still on it is trying again: its join lets go instead
         self.phase, self.pending = "form", None
+
+    def _let_go(self):
+        """After a failure past the join, switch the station side off: left on EE WiFi, phones
+        couldn't use its own network (19 Dec 2026). Only with no phone on that network: it
+        drops them (20 Dec 2026)."""
+        self.link.radio_off()
+        self.wifi = None
 
     def kick(self):
         """Bring the phone's sign-in sheet back: drop the network for a moment so phones

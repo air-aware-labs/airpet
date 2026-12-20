@@ -151,6 +151,28 @@ check(("active", False) not in network.ap_calls and portal9.ap is not None, "...
 p.tx_power = None
 network.WLAN.connected = True
 check(portal9.phase == "form" and portal9.pending is None, "set up by the app, a failure after joining goes back to the QR, not the code page nobody will fill in")
+# switching the station side off drops phones on its own network, so it waits for none (20 Dec 2026)
+def failed_after_joining():
+    portal = setup.Portal(p, ["EE WiFi"]); portal.respond("POST /api/setup HTTP/1.1\r\n\r\n" + json.dumps({"networks": [{"ssid": "EE WiFi"}], "code": "048213"}))
+    portal._ap_on()
+    requests2.queue.append(requests2.Resp(302))
+    portal._join()
+    while portal.phase == "redeeming": portal._redeem()
+    network.WLAN.connected = True; network.sta_calls[:] = []
+    return portal
+portal10 = failed_after_joining()
+network.stations[:] = ["phone"]
+portal10.tick(0)
+check(portal10.phase == "failed" and portal10.wifi and ("active", False) not in network.sta_calls, "a failure past the join keeps the network while the app is still on its own, reading why")
+network.stations[:] = []
+portal10.tick(100)
+check(portal10.wifi is None and ("active", False) in network.sta_calls and portal10.phase == "failed", "... and lets go of it as soon as the app has gone, not 20 seconds later when it may be back")
+portal11 = failed_after_joining()
+network.stations[:] = ["phone"]
+portal11.retry()
+check(("active", False) not in network.sta_calls and portal11.phase == "form" and portal11.wifi is None, "a phone already back to try again is never dropped: its own join lets go instead")
+network.stations[:] = []
+network.WLAN.connected = True
 check(setup.setup_link("airtrack://") == "airtrack://setup/AirPet?h=1", "the QR on its screen is the app's setup deep link, saying it can use a hotspot")
 check(setup.setup_link("airtrack://", ["Home", "Next door", "AirPet", "Home"]) == "airtrack://setup/AirPet?h=1&n=Home,Next%20door", "... carrying the networks it can see, its own and repeats left out")
 check(setup.setup_link("airtrack://", ["n%d" % i for i in range(9)]).count(",") == 4, "... the five strongest at most")
