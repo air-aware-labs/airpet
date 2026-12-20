@@ -66,6 +66,7 @@ WIFI_NOT_SET      = "wifi_not_set"       # no SSID in config.py or UIFlow's NVS
 WIFI_NOT_FOUND    = "wifi_not_found"     # no network of that name in range
 WIFI_BAD_PASSWORD = "wifi_bad_password"
 WIFI_TIMEOUT      = "wifi_timeout"
+WIFI_SECURITY     = "wifi_security"      # found, but not with security it can match (an open network given a password, say)
 
 
 def _fake_forecast(day):
@@ -180,6 +181,7 @@ class Pulse:
         self.resting = False                  # the radio switched off on purpose (see radio_off)
         self._last_scan = None                # (ticks, raw scan): a join's scan, reused by a sniff moments later
         self.tx_power = None                  # dBm cap to re-apply whenever the radio comes up, or None
+        self.wifi_status = None               # the radio's own status code when the last join failed, for the logs
         # fake: None/False = real air. True = the built-in walk through the bands. A
         # number = always that score. A list or tuple = those scores, round and round.
         if fake is True:
@@ -262,12 +264,14 @@ class Pulse:
         except Exception:
             return True
 
-    def connect(self, ssid, password, timeout_s=15, rejoin=False):
+    def connect(self, ssid, password, timeout_s=15, rejoin=False, power_save=True):
         """Join Wi-Fi; returns True once connected to `ssid`. On failure, wifi_problem
         says why (WIFI_NOT_FOUND / WIFI_BAD_PASSWORD / WIFI_TIMEOUT / WIFI_NOT_SET) so the
         creature can say something more useful than "no Wi-Fi". rejoin=True joins afresh
-        even if it's already on that network: setup does, so a wrong password shows."""
-        self.wifi_problem = None
+        even if it's already on that network: setup does, so a wrong password shows. Setup
+        also asks for no power save: a dozing radio may be why phones couldn't join its own
+        network after EE WiFi (19 Dec 2026)."""
+        self.wifi_problem = self.wifi_status = None
         self.radio_up()
         if self.wlan.isconnected() and not rejoin and self._on(ssid):
             return True
@@ -305,7 +309,8 @@ class Pulse:
                     pass
                 return False
             time.sleep_ms(200)
-        self._power_save()
+        if power_save:
+            self._power_save()
         return True
 
     # ---- the radio itself ----
@@ -395,6 +400,23 @@ class Pulse:
             self._last_scan = (time.ticks_ms(), self._last_scan[1])
         return False
 
+    def look_for(self, ssid):
+        """What a fresh scan says of one network: its strongest signal (dBm), channel and
+        security code, or None if it isn't there. Only 2.4 GHz shows: the radio has no other."""
+        best = None
+        try:
+            self.radio_up()
+            for ap in self.wlan.scan():
+                try:
+                    name = ap[0].decode() if isinstance(ap[0], bytes) else str(ap[0])
+                except Exception:
+                    continue
+                if name == ssid and (best is None or ap[3] > best["rssi"]):
+                    best = {"rssi": ap[3], "channel": ap[2], "auth": ap[4]}
+        except OSError as e:
+            print("pulse: scan failed:", e)
+        return best
+
     def scan_names(self):
         """The Wi-Fi networks in range by name, strongest first, for the setup page."""
         seen = {}
@@ -436,8 +458,14 @@ class Pulse:
             print("pulse: redeem failed:", e)
             return "offline", None
         try:
+            try:
+                body = r.json() or {}
+            except Exception:
+                # not AirTrack's JSON: a network's sign-in page answering in its place (19 Dec 2026)
+                print("pulse: redeem got a page that isn't AirTrack's:", r.status_code)
+                return "offline", None
             if r.status_code in (200, 201):
-                token = (r.json() or {}).get("token")
+                token = body.get("token")
                 if token:
                     self.token = token            # the settings file keeps it; the caller saves
                     return "ok", token
@@ -456,15 +484,18 @@ class Pulse:
 
     def _why_not(self):
         # ESP32 station statuses: 201 = no AP with that name (SSIDs are case-sensitive,
-        # and the radio is 2.4 GHz only), 202 = wrong password.
+        # and the radio is 2.4 GHz only), 202 = wrong password, 210/211 = none with security
+        # it can match.
         try:
-            status = self.wlan.status()
+            status = self.wifi_status = self.wlan.status()
         except Exception:
             return WIFI_TIMEOUT
         if status == 201:
             return WIFI_NOT_FOUND
         if status == 202:
             return WIFI_BAD_PASSWORD
+        if status in (210, 211):
+            return WIFI_SECURITY
         return WIFI_TIMEOUT
 
     def modem_missing(self):

@@ -128,6 +128,40 @@ requests2.queue.append(requests2.Resp(404, {"detail": "no"}))
 portal3._join()
 while portal3.phase == "redeeming": portal3._redeem()
 check(json.loads(portal3.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])["code"] == "code_expired", "an expired code tells the app so")
+# a network with a sign-in page answers in AirTrack's place (EE WiFi, 19 Dec 2026)
+for code in (200, 302, 511):
+    portal9 = setup.Portal(p, ["EE WiFi"]); portal9.respond("POST /api/setup HTTP/1.1\r\n\r\n" + json.dumps({"networks": [{"ssid": "EE WiFi"}], "code": "048213"}))
+    requests2.queue.append(requests2.Resp(code))       # a page, not AirTrack's JSON
+    portal9._join()
+    while portal9.phase == "redeeming": portal9._redeem()
+    status = json.loads(portal9.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])
+    check(status["code"] == "offline" and "sign-in page" in status["reason"], "a %d page that isn't AirTrack's: it can't reach AirTrack, not \"AirTrack said no\": %s" % (code, status["reason"]))
+check(("config", {"pm": network.WLAN.PM_POWERSAVE}) not in network.ap_calls, "a setup join leaves power save off: its own network must stay responsive")
+# on EE WiFi something in the firmware took all ten sockets once joined and kept them: only a
+# restart frees them, so a failure after joining asks for one (20 Dec 2026)
+portal9.retry()
+check(portal9.restart and portal9.phase == "form" and portal9.pending is None, "a failure after joining asks for a restart, and goes back to the QR, not the code page nobody will fill in")
+portal2.retry()
+check(not portal2.restart, "... but a wrong password, which joined nothing, doesn't")
+def failed_after_joining():
+    portal = setup.Portal(p, ["EE WiFi"]); portal.respond("POST /api/setup HTTP/1.1\r\n\r\n" + json.dumps({"networks": [{"ssid": "EE WiFi"}], "code": "048213"}))
+    portal._ap_on()
+    requests2.queue.append(requests2.Resp(302))
+    portal._join()
+    while portal.phase == "redeeming": portal._redeem()
+    return portal
+portal10 = failed_after_joining()
+network.stations[:] = ["phone"]
+portal10.tick(0)
+check(portal10.phase == "failed" and not portal10.restart, "it waits while the app is still on its own network, reading why")
+network.stations[:] = []
+portal10.tick(100)
+check(portal10.restart, "... and restarts as soon as the app has gone, not 20 seconds later when it may be back")
+again = "/tmp/setup_again_test"
+check(not setup.asked_again(again), "with no note left, a start doesn't open setup")
+setup.ask_again(again)
+check(setup.asked_again(again) and not setup.asked_again(again), "the note left before the restart opens setup once")
+network.WLAN.connected = True
 check(setup.setup_link("airtrack://") == "airtrack://setup/AirPet?h=1", "the QR on its screen is the app's setup deep link, saying it can use a hotspot")
 check(setup.setup_link("airtrack://", ["Home", "Next door", "AirPet", "Home"]) == "airtrack://setup/AirPet?h=1&n=Home,Next%20door", "... carrying the networks it can see, its own and repeats left out")
 check(setup.setup_link("airtrack://", ["n%d" % i for i in range(9)]).count(",") == 4, "... the five strongest at most")
@@ -172,4 +206,56 @@ check(portal5.phase == "joining" and portal5.finished_at is None, "a new attempt
 portal5.phase, portal5.finished_at = "failed", 1234
 portal5.retry()
 check(portal5.finished_at is None, "... and so does going back to the start")
+
+# no clear answer from the router: one longer try, then words that claim only what it knows (19 Dec 2026)
+join_s, again_s = setup.JOIN_S, setup.JOIN_AGAIN_S
+setup.JOIN_S = setup.JOIN_AGAIN_S = 1                        # the real waits are 12 + 20 s
+def failed_join(ssid, status_code, scan):
+    network.WLAN.connected, network.WLAN.ssid = False, "test-net"
+    network.WLAN.joinable, network.WLAN.status_code, network.WLAN.scan_result = (), status_code, scan
+    network.WLAN.connect_calls = 0
+    portal6 = setup.Portal(p, [ssid])
+    portal6.respond("POST /api/setup HTTP/1.1\r\n\r\n" + json.dumps({"networks": [{"ssid": ssid, "password": "pw"}], "code": "048213"}))
+    portal6._join()
+    return portal6, json.loads(portal6.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])
+scan = network.WLAN.scan_result
+portal6, status = failed_join("17CR", 204, [(b"17CR", b"\x01", 6, -85, 3, False), (b"17CR", b"\x02", 6, -64, 3, False)])
+check(network.WLAN.connect_calls == 2 and status["detail"] == {"status": 204, "tries": 2, "seen": True, "rssi": -64, "channel": 6, "auth": 3},
+      "a timeout gets a second, longer try, and the app hears what the radio and a scan found (strongest copy): %s" % status.get("detail"))
+check(status["code"] == "wifi_timeout" and "password" not in status["reason"] and "isn't answering" in status["reason"] and "nearer the router" in status["reason"],
+      "... and the words don't blame the password, which it doesn't know: %s" % status["reason"])
+check("17CR" not in json.dumps(status["detail"]), "... and the detail carries no network name")
+_, status = failed_join("17CR", 204, [(b"17CR", b"\x01", 11, -86, 3, False)])
+check("weak" in status["reason"] and status["detail"]["rssi"] == -86, "a faint network: it says the signal is weak, which it measured: %s" % status["reason"])
+_, status = failed_join("Work", 204, [(b"Work", b"\x01", 1, -50, 5, False)])
+check("username" in status["reason"], "an enterprise network: it says it needs a username: %s" % status["reason"])
+_, status = failed_join("17CR", 204, [])
+check(status["detail"] == {"status": 204, "tries": 2, "seen": False}, "gone from a scan after: it says so: %s" % status["detail"])
+_, status = failed_join("17CR", 202, scan)
+check(network.WLAN.connect_calls == 1 and status["code"] == "wifi_bad_password", "a clear answer (wrong password) isn't tried again")
+_, status = failed_join("EE WiFi", 210, [(b"EE WiFi", b"\x01", 1, -71, 0, False)])
+check(network.WLAN.connect_calls == 1 and status["code"] == "wifi_security" and "open network" in status["reason"],
+      "no network with security it can match (210) is a clear answer too, and an open one given a password says so: %s" % status["reason"])
+_, status = failed_join("Odd", 211, [(b"Odd", b"\x01", 1, -60, 8, False)])
+check(status["code"] == "wifi_security" and "kind of security" in status["reason"], "... and any other mismatch: %s" % status["reason"])
+# the failure is timed from after the join, which blocked: else it was gone before the app could read it
+portal8, _ = failed_join("17CR", 204, [])
+portal8.phase, portal8.finished_at, portal8._join_shown = "joining", None, True
+portal8.tick(1000)
+check(portal8.phase == "failed" and portal8.finished_at is None, "the tick a join ran in doesn't start the failure's clock: its `now` is from before the join")
+portal8.tick(40000)
+check(portal8.finished_at == 40000, "... the next tick does")
+setup.JOIN_S, setup.JOIN_AGAIN_S = join_s, again_s
+network.WLAN.connected, network.WLAN.ssid, network.WLAN.joinable, network.WLAN.status_code, network.WLAN.scan_result = True, "test-net", None, 1010, scan
+
+# resting its own network, and waking it
+portal7 = setup.Portal(p, ["Home"]); portal7.open()
+check(portal7.tick(5000) and portal7.last_request is None, "no phone has asked anything yet")
+portal7.rest()
+check(portal7.resting and portal7.ap is None, "resting: its network is closed")
+network.ap_calls = []
+portal7.wake(9000)
+check(not portal7.resting and portal7.ap is not None and ("config", {"essid": "AirPet", "authmode": 0}) in network.ap_calls and portal7.last_request == 9000,
+      "woken: its network is back, and the wait before it can rest starts again")
+portal7.close()
 print("all setup tests passed")

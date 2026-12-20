@@ -63,6 +63,8 @@ TX_POWER     = 15              # dBm, down from the radio's 20. 15 Oct 2026: it 
                                  # again during setup and just after, on USB, with no crash: a power
                                  # dip from the radio is the likeliest cause. One setting for both networks.
 OFF_AFTER    = 20                # seconds untouched and the screen goes off
+SETUP_OFF_AFTER = 120            # on the setup QR: the screen goes off, and its network rests once no phone is on it.
+                                 # Left waiting it ran flat in under two hours (19 Dec 2026); a button brings both back
 HANDLED_G    = 0.15              # this far from 1 g and it's been handled, for the 15-minute poll rule. It doesn't wake
                                  # it: lift-to-wake missed too often, so only a button does (4 Nov 2026)
 RADIO_REST_S = 30                # nothing to do for this long and the Wi-Fi radio goes off (1 Nov 2026: connected and
@@ -127,7 +129,7 @@ START_TRIES   = 3                # failed starts in a row before it stops restar
 FORGET = ("/flash/config.py", "/flash/secrets.py", settings.PATH, pulse.STATE_PATH,
           outing.BAG_PATH, outing.BAG_PATH + ".new", outing.OLD_BAG_PATH, SNIFF_LOG_PATH,
           history.PATH, history.PATH + ".tmp", facts.BOOK_PATH, walk.SHELF_PATH,
-          reactions.PREFS_PATH, SEEN_PATH, LAST_PATH, POWER_LOG_PATH, DAY_LOG_PATH)
+          reactions.PREFS_PATH, SEEN_PATH, LAST_PATH, POWER_LOG_PATH, DAY_LOG_PATH, setup.AGAIN_PATH)
 
 
 def forget_everything(remove=None, nvs=None):
@@ -239,6 +241,18 @@ def quieter_radio(wlan):
         wlan.config(txpower=TX_POWER)
     except Exception as e:
         print("stick: couldn't lower the Wi-Fi power:", e)
+
+def setup_note(portal):
+    """A setup phase for the day log; a failed join says what the radio and a scan found,
+    never the network's name."""
+    d = portal.fail_detail
+    if portal.phase != "failed":
+        return portal.phase
+    if not d:
+        return "failed %s" % portal.fail_code      # after the join: pairing's own code
+    found = "rssi=%s ch=%s auth=%s" % (d.get("rssi"), d.get("channel"), d.get("auth")) if d.get("seen") else "not seen"
+    return "failed %s status=%s tries=%s %s" % (portal.fail_code, d.get("status"), d.get("tries"), found)
+
 
 def why_started():
     try:
@@ -392,6 +406,7 @@ class Pet:
         self.from_trip = False                  # today's chart opened from the trip page: a press goes back to its face
         self.forget_step = 0                    # tenths of the hold that says yes on "Start fresh?"
         self.forget_setup = False               # "Start fresh?" was asked from setup: a no goes back there
+        self.setup_dark_at = None               # when the setup QR screen last went dark, for resting its network
         self.score_before = None                # the reading before the last, for "the air's got better"
         self.power_log, self.next_power_log = PowerLog(POWER_LOG_PATH, POWER_LOG_MAX, buffered=True), now
         self.day = FlashLog(DAY_LOG_PATH, DAY_LOG_MAX, buffered=True)   # what happened, for reading back after a day out
@@ -598,6 +613,14 @@ class Pet:
                 self.forget_cancel(now)          # no
             return                               # the front button's hold is timed in forget_tick
         if not self.awake:
+            if self.portal is not None:          # back to the QR, with its network up again
+                self.wake(now, "setup")          # not "button": that would say a remark nobody sees
+                self.setup_dark_at = None
+                if self.portal.resting:
+                    self.portal.wake(now)
+                    quieter_radio(self.portal.ap or self.link.wlan)   # the station side may be off
+                self.dirty = True
+                return
             self.wake(now, "button")
             self.warm_radio(now)                 # a sniff often follows: start the join now
             return
@@ -1031,6 +1054,16 @@ class Pet:
         machine.reset()                  # buffered logs go unwritten: they were the family's
 
     # ---- setup: its own network and a QR for the AirTrack app ----
+    def restart_into_setup(self):
+        """A setup failed after joining a network: restart, which frees the sockets the firmware
+        kept (see setup.Portal._restart), and come back to setup."""
+        sf.message("Trying again", ["One moment..."])
+        backlight(BRIGHT)
+        self.day.note("setup", "restarting")
+        self.flush_logs()
+        setup.ask_again()
+        machine.reset()
+
     def open_setup(self):
         # the scan and its own network take a few seconds: say so first, or a held
         # button looks as if it did nothing (3 s of the details screen, 15 Oct 2026)
@@ -1048,7 +1081,7 @@ class Pet:
         self.portal.version = software_version()[:40]
         self.portal.open()
         quieter_radio(self.link.wlan)    # its own network has just come up: keep the cap
-        self.portal_phase = None
+        self.portal_phase, self.setup_dark_at = None, None
         self.dirty = True
         print("stick: setup mode: join", setup.AP_NAME)
 
@@ -1062,13 +1095,16 @@ class Pet:
     def setup_tick(self, now):
         p = self.portal
         going = p.tick(now)
+        if p.restart:
+            self.restart_into_setup()
+            return
         if p.phase != self.portal_phase:
             self.portal_phase = p.phase
             self.dirty = True
             if not self.awake:
                 self.wake(now, "setup")
             self.last_touch = now                # setup keeps the screen on
-            self.day.note("setup", p.phase)
+            self.day.note("setup", setup_note(p))
             self.flush_due = True                # setup is where it browned out: keep what led up to it
             if p.phase == "wifi_ok" and p.wifi:
                 kept = settings.load()
@@ -1084,8 +1120,24 @@ class Pet:
             self.can_poll = True
             self.close_setup()
             self.next_poll = now
-        elif p.phase == "failed" and time.ticks_diff(now, p.finished_at) >= 20000:
+        elif p.phase == "failed" and p.finished_at is not None and time.ticks_diff(now, p.finished_at) >= 20000:
             p.retry()
+        # waiting on the QR with nobody about: the screen goes off, then, a while later, its network
+        # rests. The wait counts from the screen going off: someone who scanned the QR just before
+        # still needs the network when their phone comes to join it.
+        if p.phase == "form":
+            idle = SETUP_OFF_AFTER * 1000
+            if self.awake and time.ticks_diff(now, self.last_touch) >= idle:
+                self.sleep()
+                self.setup_dark_at = now
+            if not self.awake and not p.resting:
+                since = self.setup_dark_at if self.setup_dark_at is not None else now
+                if p.last_request is not None and time.ticks_diff(p.last_request, since) > 0:
+                    since = p.last_request
+                if time.ticks_diff(now, since) >= idle and p.joined() == 0:
+                    p.rest()
+                    self.link.radio_off()            # its station side too: switched on but unjoined, it never dozes
+                    self.day.note("setup", "resting")
 
     # ---- the poll ----
     def local_time(self):
@@ -1696,8 +1748,8 @@ def main():
         sf.begin()
         backlight(BRIGHT)
         sf.face(pet.mood, "base", LABELS[pet.mood], pet.score, hint="Waking up...")
-        if not pet.can_poll:
-            pet.open_setup()                       # nothing set up: its own network and a QR
+        if setup.asked_again() or not pet.can_poll:
+            pet.open_setup()                       # nothing set up, or a failed setup restarted it: its own network and a QR
         elif link.fake:
             print("stick: FAKE_AIR is on - pretend air")
             if cfg["networks"]:

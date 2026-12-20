@@ -485,6 +485,37 @@ pet2.dirty = True; pet2.tick(Clock.t, (0.0, 0.0, 1.0))
 check("Scan me with" in texts() and "open http://airtrack" not in texts(), "... and under it only \"scan me\": the web route is not on the screen (hard to read)")
 check(("setBrightness", g["QR_BRIGHT"]) in M5._Lcd.calls and ("setBrightness", g["BRIGHT"]) not in M5._Lcd.calls, "... on a dimmed screen: at full the white bleached the QR for a camera")
 check(any(c[0] == "drawQR" and c[2:] == (8, 29, sf.QR_SIZE) for c in M5._Lcd.calls), "... and the QR as wide as an 8 px quiet zone allows")
+# left on the QR: the screen goes off, then its network rests; a button brings both back (19 Dec 2026)
+def setup_run(ms, step=500):
+    end = Clock.t + ms
+    while Clock.t < end:
+        pet2.tick(Clock.t, (0.0, 0.0, 1.0)); Clock.t += step
+pet2.last_touch = Clock.t
+setup_run(g["SETUP_OFF_AFTER"] * 1000 - 5000)
+check(pet2.awake and not pet2.portal.resting, "on the QR, under two minutes: the screen stays on")
+setup_run(10000)
+check(not pet2.awake and ("setBrightness", 0) in M5._Lcd.calls, "two minutes on: the screen goes off")
+setup_run(60000)
+check(not pet2.portal.resting, "... but its network stays a while: a phone that scanned just before still has to join it")
+net.stations[:] = ["phone"]
+setup_run(70000)
+check(not pet2.portal.resting, "... and a phone on its network keeps it up")
+net.stations[:] = []
+net.sta_calls[:] = []
+setup_run(2000)
+check(pet2.portal.resting and pet2.portal.ap is None and ("active", False) in net.sta_calls,
+      "... with nobody on it after that, its network rests, and the station side goes off too")
+net.ap_calls = []
+pet2.press("front", "press", Clock.t)
+check(pet2.awake and not pet2.portal.resting and ("config", {"essid": "AirPet", "authmode": 0}) in net.ap_calls
+      and ("config", {"txpower": g["TX_POWER"]}) in net.ap_calls, "a press: the screen and its network come back, at the lower power")
+check(not pet2.saying, "... and it doesn't say a remark behind the QR")
+M5._Lcd.calls = []; setup_run(1000)
+check(any(c[0] == "drawQR" for c in M5._Lcd.calls), "... showing the QR again")
+pet2.portal.phase, pet2.portal.fail_code = "failed", "wifi_timeout"
+pet2.portal.fail_detail = {"status": 204, "tries": 2, "seen": True, "rssi": -64, "channel": 6, "auth": 3}
+check(g["setup_note"](pet2.portal) == "failed wifi_timeout status=204 tries=2 rssi=-64 ch=6 auth=3", "a failed join goes in the day log with what was found, never the name")
+pet2.portal.phase, pet2.portal.fail_detail = "form", None
 M5._Lcd.calls = []
 pet2.close_setup()
 check(("setBrightness", g["BRIGHT"]) in M5._Lcd.calls, "leaving setup brings the brightness back")
@@ -1166,6 +1197,15 @@ both(stick_input.BOTH_MS + 200)
 run(g["FORGET_CANCEL_MS"] + 100)
 check(pet.portal is not None, "not set up, a no always ends on the setup QR")
 pet.close_setup(); pet.can_poll = can
+# a setup that failed after joining a network restarts it, to come back to setup (20 Dec 2026)
+import setup as setup_mod
+setup_mod.AGAIN_PATH = "/tmp/stick_setup_again"
+pet.open_setup()
+resets[:] = []              # machine.reset is the recorder set up for Start fresh above
+pet.portal.restart = True
+run(100)
+check(resets and setup_mod.asked_again(), "a failed setup that joined a network restarts it, leaving a note to open setup again")
+pet.close_setup()
 # ---- a start-up that breaks: logged, restarted a few times, then said on the screen ----
 class Stop(Exception): pass
 def stop(*a): raise Stop()
