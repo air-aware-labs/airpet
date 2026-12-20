@@ -137,41 +137,30 @@ for code in (200, 302, 511):
     status = json.loads(portal9.respond("GET /api/status HTTP/1.1\r\n\r\n")[1])
     check(status["code"] == "offline" and "sign-in page" in status["reason"], "a %d page that isn't AirTrack's: it can't reach AirTrack, not \"AirTrack said no\": %s" % (code, status["reason"]))
 check(("config", {"pm": network.WLAN.PM_POWERSAVE}) not in network.ap_calls, "a setup join leaves power save off: its own network must stay responsive")
-network.WLAN.connected = True; network.WLAN.disconnect_calls = 0
-network.ap_calls[:] = []; network.sta_calls[:] = []
-p.tx_power = 15
+# on EE WiFi something in the firmware took all ten sockets once joined and kept them: only a
+# restart frees them, so a failure after joining asks for one (20 Dec 2026)
 portal9.retry()
-check(network.WLAN.disconnect_calls == 1 and not network.WLAN.connected and ("active", False) in network.sta_calls,
-      "... and after a failure it does what a restart does: the station side off (left on EE WiFi, phones couldn't join its own)")
-check(("active", True) in network.ap_calls and ("config", {"essid": "AirPet", "authmode": 0}) in network.ap_calls
-      and ("config", {"txpower": 15}) in network.ap_calls and portal9.ap is not None, "... and its own network reopened if the web wizard had closed it, at the capped power")
-network.ap_calls[:] = []; portal9.wifi = portal9.pending or {"ssid": "x", "password": ""}
-portal9.retry()
-check(("active", False) not in network.ap_calls and portal9.ap is not None, "... but an open one is left alone: restarting it threw off a phone already trying again")
-p.tx_power = None
-network.WLAN.connected = True
-check(portal9.phase == "form" and portal9.pending is None, "set up by the app, a failure after joining goes back to the QR, not the code page nobody will fill in")
-# switching the station side off drops phones on its own network, so it waits for none (20 Dec 2026)
+check(portal9.restart and portal9.phase == "form" and portal9.pending is None, "a failure after joining asks for a restart, and goes back to the QR, not the code page nobody will fill in")
+portal2.retry()
+check(not portal2.restart, "... but a wrong password, which joined nothing, doesn't")
 def failed_after_joining():
     portal = setup.Portal(p, ["EE WiFi"]); portal.respond("POST /api/setup HTTP/1.1\r\n\r\n" + json.dumps({"networks": [{"ssid": "EE WiFi"}], "code": "048213"}))
     portal._ap_on()
     requests2.queue.append(requests2.Resp(302))
     portal._join()
     while portal.phase == "redeeming": portal._redeem()
-    network.WLAN.connected = True; network.sta_calls[:] = []
     return portal
 portal10 = failed_after_joining()
 network.stations[:] = ["phone"]
 portal10.tick(0)
-check(portal10.phase == "failed" and portal10.wifi and ("active", False) not in network.sta_calls, "a failure past the join keeps the network while the app is still on its own, reading why")
+check(portal10.phase == "failed" and not portal10.restart, "it waits while the app is still on its own network, reading why")
 network.stations[:] = []
 portal10.tick(100)
-check(portal10.wifi is None and ("active", False) in network.sta_calls and portal10.phase == "failed", "... and lets go of it as soon as the app has gone, not 20 seconds later when it may be back")
-portal11 = failed_after_joining()
-network.stations[:] = ["phone"]
-portal11.retry()
-check(("active", False) not in network.sta_calls and portal11.phase == "form" and portal11.wifi is None, "a phone already back to try again is never dropped: its own join lets go instead")
-network.stations[:] = []
+check(portal10.restart, "... and restarts as soon as the app has gone, not 20 seconds later when it may be back")
+again = "/tmp/setup_again_test"
+check(not setup.asked_again(again), "with no note left, a start doesn't open setup")
+setup.ask_again(again)
+check(setup.asked_again(again) and not setup.asked_again(again), "the note left before the restart opens setup once")
 network.WLAN.connected = True
 check(setup.setup_link("airtrack://") == "airtrack://setup/AirPet?h=1", "the QR on its screen is the app's setup deep link, saying it can use a hotspot")
 check(setup.setup_link("airtrack://", ["Home", "Next door", "AirPet", "Home"]) == "airtrack://setup/AirPet?h=1&n=Home,Next%20door", "... carrying the networks it can see, its own and repeats left out")

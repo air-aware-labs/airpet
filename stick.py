@@ -129,7 +129,7 @@ START_TRIES   = 3                # failed starts in a row before it stops restar
 FORGET = ("/flash/config.py", "/flash/secrets.py", settings.PATH, pulse.STATE_PATH,
           outing.BAG_PATH, outing.BAG_PATH + ".new", outing.OLD_BAG_PATH, SNIFF_LOG_PATH,
           history.PATH, history.PATH + ".tmp", facts.BOOK_PATH, walk.SHELF_PATH,
-          reactions.PREFS_PATH, SEEN_PATH, LAST_PATH, POWER_LOG_PATH, DAY_LOG_PATH)
+          reactions.PREFS_PATH, SEEN_PATH, LAST_PATH, POWER_LOG_PATH, DAY_LOG_PATH, setup.AGAIN_PATH)
 
 
 def forget_everything(remove=None, nvs=None):
@@ -1054,6 +1054,16 @@ class Pet:
         machine.reset()                  # buffered logs go unwritten: they were the family's
 
     # ---- setup: its own network and a QR for the AirTrack app ----
+    def restart_into_setup(self):
+        """A setup failed after joining a network: restart, which frees the sockets the firmware
+        kept (see setup.Portal._restart), and come back to setup."""
+        sf.message("Trying again", ["One moment..."])
+        backlight(BRIGHT)
+        self.day.note("setup", "restarting")
+        self.flush_logs()
+        setup.ask_again()
+        machine.reset()
+
     def open_setup(self):
         # the scan and its own network take a few seconds: say so first, or a held
         # button looks as if it did nothing (3 s of the details screen, 15 Oct 2026)
@@ -1085,6 +1095,9 @@ class Pet:
     def setup_tick(self, now):
         p = self.portal
         going = p.tick(now)
+        if p.restart:
+            self.restart_into_setup()
+            return
         if p.phase != self.portal_phase:
             self.portal_phase = p.phase
             self.dirty = True
@@ -1735,8 +1748,8 @@ def main():
         sf.begin()
         backlight(BRIGHT)
         sf.face(pet.mood, "base", LABELS[pet.mood], pet.score, hint="Waking up...")
-        if not pet.can_poll:
-            pet.open_setup()                       # nothing set up: its own network and a QR
+        if setup.asked_again() or not pet.can_poll:
+            pet.open_setup()                       # nothing set up, or a failed setup restarted it: its own network and a QR
         elif link.fake:
             print("stick: FAKE_AIR is on - pretend air")
             if cfg["networks"]:

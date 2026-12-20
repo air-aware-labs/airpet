@@ -1197,6 +1197,15 @@ both(stick_input.BOTH_MS + 200)
 run(g["FORGET_CANCEL_MS"] + 100)
 check(pet.portal is not None, "not set up, a no always ends on the setup QR")
 pet.close_setup(); pet.can_poll = can
+# a setup that failed after joining a network restarts it, to come back to setup (20 Dec 2026)
+import setup as setup_mod
+setup_mod.AGAIN_PATH = "/tmp/stick_setup_again"
+pet.open_setup()
+resets[:] = []              # machine.reset is the recorder set up for Start fresh above
+pet.portal.restart = True
+run(100)
+check(resets and setup_mod.asked_again(), "a failed setup that joined a network restarts it, leaving a note to open setup again")
+pet.close_setup()
 # ---- a start-up that breaks: logged, restarted a few times, then said on the screen ----
 class Stop(Exception): pass
 def stop(*a): raise Stop()

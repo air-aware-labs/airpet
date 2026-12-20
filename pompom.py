@@ -14,6 +14,7 @@
 import time
 
 import M5
+import machine
 
 import faces
 import history
@@ -326,8 +327,8 @@ def main():
     faces.begin()
     faces.draw_face(mood, "base", note=boot_line())
     screen_on()
-    if not can_poll and not QR_PAIRING:
-        open_setup()                      # nothing set up: its own network and a page to fill in
+    if setup.asked_again() or (not can_poll and not QR_PAIRING):
+        open_setup()                      # nothing set up, or a failed setup restarted it
     if link.fake:
         print("pompom: FAKE_AIR is on - pretend air, no network")
         if cfg["networks"]:               # ... except to learn the time, for the clock
@@ -529,6 +530,9 @@ def main():
         # -- setup mode: its own network and the page, until it's all filled in --
         if portal is not None:
             going = portal.tick(now)
+            if portal.restart:
+                setup.ask_again()         # a failed setup that joined a network: a restart frees the sockets (see setup.Portal._restart)
+                machine.reset()
             if portal.phase != portal_phase:
                 portal_phase = portal.phase
                 draw_setup()

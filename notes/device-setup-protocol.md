@@ -125,6 +125,11 @@ anyway after a minute or two.
 4. `POST /api/setup`; polls `/api/status` until `done` or `failed`; shows the reason on
    failure and offers to try again (a `code_expired` retry needs a fresh code, so the app
    lets go of the device's network, mints again and rejoins).
+   After a failure that got as far as joining the home Wi-Fi (`offline`, `refused`,
+   `code_expired`), AirPet restarts once the app has left its network and comes back to
+   setup within about ten seconds: on some networks its firmware keeps every socket it
+   has, and only a restart frees them. An app that tries again meanwhile finds its
+   network briefly gone.
 5. `POST /api/done`, lets go of the device's network, and shows the new connection.
 
 ## 4. Without the app's setup screen

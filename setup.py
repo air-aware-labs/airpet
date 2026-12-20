@@ -13,6 +13,7 @@
 # function here (request in, response out), so it all runs under the tests.
 import json
 import network
+import os
 import socket
 import time
 
@@ -48,6 +49,7 @@ def setup_link(scheme, networks=()):
 HOSTNAME = "airpet"                                  # airpet.local, where the firmware advertises it
 JOIN_S   = 12                                           # seconds it gives a home network to answer
 JOIN_AGAIN_S = 20                                       # ... and once more, longer, when the first try got no clear answer
+AGAIN_PATH = "/flash/pompom_setup_again"                 # there, setup opens again after a restart (see Portal._restart)
 WEAK_DBM = -80                                          # a network this faint or fainter is too weak to rely on
 AUTH_OPEN = 0                                           # the scan's security code for an open network
 AUTH_ENTERPRISE = 5                                     # the scan's security code for WPA2-Enterprise: a username as well, which setup can't ask for
@@ -161,6 +163,7 @@ class Portal:
         self.fail_detail = None       # ... and what the radio and a scan said, for the logs and the app (no names)
         self.tries = 0                # join attempts in the last try
         self.resting = False          # its own network closed to save the battery until a button wakes it
+        self.restart = False          # asks the body to restart into setup: see _restart
         self.last_request = None      # when a phone last asked it anything, on the loop's clock
         self.release = False          # the app has said it's done
         self.pending = None           # the settings being tried
@@ -279,7 +282,7 @@ class Portal:
         if self.phase in ("done", "failed") and self.finished_at is None and not blocked:
             self.finished_at = now
         if self.phase == "failed" and self.by_app and self.wifi and self.joined() == 0:
-            self._let_go()        # the app has read the failure and gone: now no phone is dropped
+            self._restart()       # the app has read the failure and gone
         if self.phase == "done" and self.by_app and not self.release:
             try:
                 import time as _t
@@ -586,19 +589,17 @@ class Portal:
         if self.wifi and self.link.online() and not self.by_app:
             self.phase = "wifi_ok"
             return
-        if self.wifi and self.joined() == 0:
-            self._let_go()
-        if self.ap is None:
-            self._ap_on()         # the web wizard closed it once joined
-        self.wifi = None          # a phone still on it is trying again: its join lets go instead
+        if self.wifi:
+            self._restart()       # a phone still on its network can't be answered anyway
+        self.wifi = None
         self.phase, self.pending = "form", None
 
-    def _let_go(self):
-        """After a failure past the join, switch the station side off: left on EE WiFi, phones
-        couldn't use its own network (19 Dec 2026). Only with no phone on that network: it
-        drops them (20 Dec 2026)."""
-        self.link.radio_off()
-        self.wifi = None
+    def _restart(self):
+        """A failure after joining a network: ask for a restart into setup. On EE WiFi something
+        in the firmware took all ten sockets within seconds and kept them after it left, so its
+        own network could answer no phone and every request failed (errno 23); only a restart
+        frees them (20 Dec 2026)."""
+        self.restart = True
 
     def kick(self):
         """Bring the phone's sign-in sheet back: drop the network for a moment so phones
@@ -645,3 +646,21 @@ def dns_answer(query, ip):
         return header + question
     answer = b"\xc0\x0c" + b"\x00\x01\x00\x01" + b"\x00\x00\x00\x3c" + b"\x00\x04" + bytes(int(p) for p in ip.split("."))
     return header + question + answer
+
+
+def ask_again(path=None):
+    """Before the restart a failed setup asks for: open setup again when it comes back."""
+    try:
+        with open(path or AGAIN_PATH, "w") as f:
+            f.write("1")
+    except OSError as e:
+        print("setup: couldn't leave the note to come back:", e)
+
+
+def asked_again(path=None):
+    """At start: did a failed setup restart it? Answers once."""
+    try:
+        os.remove(path or AGAIN_PATH)
+        return True
+    except OSError:
+        return False
